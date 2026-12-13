@@ -19,3 +19,19 @@ Interview skipped: the work order answered it (model mode, realistic, game asset
 ## vfx-designer (Skill invoked 2026-12-13)
 - Mantaflow (Blender 5.3, headless, below-normal priority): `sim/build_sims.py comet|boom 96`, `sim/bake_sim.py` (comet 60 s, boom 98 s after 3 tuning rounds: r1 fire burnt out at the ground / comet no stream; r2 comet streams; r3 boom rising emitter lays the column)
 - `sim/render_pass.py fire|smoke` (Cycles GPU), `sim/pack.py` → atlases
+- Sprites from the bundled library (`sim/prep_sprites.py`: library → RGBA; glow card drawn in code); group upload `tools/upload_group.py` → `sim/ids_fx.json`
+- Studio build (test place copy of the game): `studio/build_assets.luau` (Edit, SurfaceAppearance models), `studio/install.py` (module + StarterPlayerScripts driver; `--hot` in Play), `studio/MeteorV4.luau`
+- Film (skill tools, STUDIO_NAME=MeteorV4Game / MeteorV4Baseplate): `window.py show`, `film.py marker`, `rec.py calibrate`, `shoot.py` via `studio/take.sh VIEW OUT [N|n] [LAYER]`; camera pinned by the QA_V5Cam harness (`studio/qa_cam.client.luau`); cast sync = a magenta camera-attached part for 0.1 s, found by `studio/views_sheet.py`
+- Takes: t3–t9 iterations, `final/` 6 views, `layers/` 14 isolated layers + hero, `daylight/` V4 + V3, `atlasAB/`, `mobile/`, `capfix/` (all under creative-work/fire-mage/meteor-v4/film)
+- Measure: `qa.py motion` + `qa.py picture --hue 0,75` (results in GATES.md 3), `studio/sharp.py` (4×4 vs 8×8 in game), stats sampler in the module (peak particles / lights / frame ms)
+- Compare: `studio/compare_sheet.py` (V3 vs V4 vs refs), `qa.py`-style A/B by eye on synced sheets
+- Deliver: `studio/assemble_v4.py` → outbox gameplay mp4, 4-angle mp4, hero + layers mp4
+
+## rig-animator
+- `anim.py push magerig.json FM5_Meteors.clip.json --set MageRig --no-animsaves` (FM5_Meteors v2 unchanged) into both test places
+
+## Independent art review
+- Fresh general-purpose subagent, given only refs 060/067/068 and footage paths: `evidence/art_review_independent.md` (PASS WITH NOTES); one fix applied (smoke cap), see GATES.md 4
+
+## Not used
+- cutscene-designer (optional), sfx-designer (no sound at this checkpoint), no paid tools, no Creative Claw, no Meshy/Tripo

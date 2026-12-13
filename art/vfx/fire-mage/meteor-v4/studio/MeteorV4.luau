@@ -638,7 +638,7 @@ local function impact(at: Vector3, dir: Vector3, ignore: { Instance }, light: Po
 			Color = cseq(0, HOT, 0.5, AMBER, 1, EMBER),
 			Transparency = seq(0, 0, 0.8, 0.2, 1, 1),
 		})
-		burst(sp, 12)
+		burst(sp, 9) -- 12 -> 9: room for the 4-puff smoke cap inside the 60-particle budget
 	end
 
 	-- 5. fast flat ground shockwave ring + grey-brown dust puffs rolling out
@@ -683,33 +683,40 @@ local function impact(at: Vector3, dir: Vector3, ignore: { Instance }, light: Po
 		burst(dust, 5)
 	end
 
-	-- 6. smoke cap: starts 0.38 s after contact, rises behind the column (away from the caster), cools to grey
+	-- 6. smoke cap: starts 0.38 s after contact, rises behind the column (away from the caster), cools to grey.
+	-- Art-review fix (one component): soft-edged smoke puffs (no atlas cell edge, no flat bottom on the ground),
+	-- spawned 6 studs off the floor in a narrow upward cone, warm grey-brown at the base cooling to mid grey (never black).
 	if on("cap") then
 		task.delay(0.38, function()
-			local capSize = 38
-			local cap = emitter(att(host, CFrame.new(flat * 2.5 + Vector3.new(0, capSize * 0.5 - 4, 0))), {
-				Texture = IMG.boomSmoke,
+			local capSize = 22
+			local cap = emitter(att(host, CFrame.new(flat * 2.5 + Vector3.new(0, 6, 0))), {
+				Texture = IMG.puff,
 				FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
 				FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
-				Orientation = Enum.ParticleOrientation.FacingCameraWorldUp,
-				Lifetime = NumberRange.new(3.2),
-				Speed = NumberRange.new(0),
-				LockedToPart = true,
+				Orientation = Enum.ParticleOrientation.FacingCamera,
+				Lifetime = NumberRange.new(2.6, 3.4),
+				Speed = NumberRange.new(5, 9),
+				SpreadAngle = Vector2.new(25, 25),
+				EmissionDirection = Enum.NormalId.Top,
+				Acceleration = Vector3.new(0, 1.5, 0),
+				Drag = 0.8,
+				Rotation = NumberRange.new(0, 360),
+				RotSpeed = NumberRange.new(-12, 12),
 				LightEmission = 0,
-				LightInfluence = 0.55,
-				Size = seq(0, capSize * 0.8, 1, capSize * 1.15),
+				LightInfluence = 0.6,
+				Size = seq(0, capSize * 0.55, 1, capSize * 1.2),
 				Color = cseq(
 					0,
-					Color3.fromRGB(255, 215, 185),
+					Color3.fromRGB(150, 112, 84),
 					0.35,
-					Color3.fromRGB(225, 215, 205),
+					Color3.fromRGB(118, 106, 96),
 					1,
-					Color3.fromRGB(200, 196, 192)
+					Color3.fromRGB(104, 100, 97)
 				),
-				Transparency = seq(0, 1, 0.08, 0.15, 0.6, 0.35, 1, 1),
+				Transparency = seq(0, 1, 0.1, 0.25, 0.6, 0.45, 1, 1),
 				ZOffset = -2,
 			})
-			burst(cap, 1)
+			burst(cap, 4)
 		end)
 	end
 
