@@ -4,7 +4,7 @@
 -- no black core. One idea: a gold ring opens on the floor and a fountain of light lifts off the hero.
 -- Beats: 0.00 a small star pops at the chest -> 0.02 the floor ring opens -> 0.05 sparks rise in a thin
 -- column and arc out -> gone by about 1.2 s. Thin lines and specks with dark space between, never a fat glow.
--- Phones (tier 1): star, floor ring, rising sparks, light. Only shared textures (no new uploads).
+-- Phones (tier 1): star, floor ring, rising sparks, light (checked in Studio at tier 1: ~1.3 s, at most 9 parts). Only shared textures (no new uploads).
 
 local Types = require(script.Parent.Parent.Types)
 
@@ -16,7 +16,7 @@ local WaveClear: Types.Effect = {
 	Priority = 1,
 	Layers = {
 		-- 0.00 the pop: a small warm light and a star that spins open at the chest, gone in 0.14 s
-		{ Kind = "Light", Life = 0.35, Role = "Rim", Brightness = 1.6, Range = 14 },
+		{ Kind = "Light", Life = 0.35, Role = "Rim", Brightness = 2.5, Range = 18 },
 		{
 			Kind = "Flash",
 			Life = 0.14,
@@ -24,32 +24,32 @@ local WaveClear: Types.Effect = {
 			Role = "Core",
 			Role2 = "Rim",
 			From = 1.5,
-			To = 7,
+			To = 9,
 			Spin = 120,
 			Offset = 2.6,
 		},
 		-- 0.02 the floor ring: a thin gold line that opens wide, then a second, softer ring inside it
-		{ Kind = "Ring", At = 0.02, Life = 0.55, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 2, To = 15 },
-		{ Kind = "Ring", At = 0.12, Life = 0.6, Tier = 2, Role = "Accent", Face = "Ground", From = 2, To = 9 },
+		{ Kind = "Ring", At = 0.02, Life = 0.7, Role = "Rim", Face = "Ground", Mesh = "ShockRing", From = 2, To = 22 },
+		{ Kind = "Ring", At = 0.12, Life = 0.6, Tier = 2, Role = "Accent", Face = "Ground", From = 2, To = 13 },
 		-- 0.05 the fountain: specks that lift off the feet in a narrow column and slow as they climb
 		{
 			Kind = "Burst",
 			At = 0.05,
-			Life = 1.1,
+			Life = 1.2,
 			Texture = "Spark",
 			Role = "Core",
 			Role2 = "Rim",
-			Count = 22,
-			Size = 0.7,
-			Size2 = 0.1,
+			Count = 30,
+			Size = 1,
+			Size2 = 0.15,
 			Face = "Velocity",
-			Speed = 8,
-			Speed2 = 16,
-			Spread = 22,
-			Drag = 1.2,
-			Gravity = -10, -- negative: they keep rising
+			Speed = 12,
+			Speed2 = 24,
+			Spread = 18,
+			Drag = 0.8,
+			Gravity = -4, -- negative: they keep rising
 			Emission = 1,
-			Hold = 0.3,
+			Hold = 0.4,
 			Offset = 0.4,
 		},
 		-- a few glowing motes that arc up and out, each pulling a short trail (PC / good phones)
