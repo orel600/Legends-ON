@@ -1,0 +1,25 @@
+$ python scripts/tools/qa.py motion ../takes/run2/eclipse/V.mp4 --until 6.5
+MOTION: WARN
+  warn: pop at 0.55 s (change 0.071, neighbours 0.010): a cut, a flash or a snap
+  LOOK: ../takes/run2/eclipse/V_motion.png
+exit=0
+$ python scripts/tools/qa.py picture ../takes/run2/eclipse/V.mp4
+PICTURE: FAIL (peak frame 2.58 s)
+  [fire] near-black 22%, white of effect 73%, effect saturation 0.48, coverage 21%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 22% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: blown: 73% of the effect is white at the peak (limit 20%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.48 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/run2/eclipse/V_peak_2.58s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/run2/eclipse/V.mp4 --at 2.66
+PICTURE: FAIL (peak frame 2.65 s)
+  [fire] near-black 66%, white of effect 0%, effect saturation 0.48, coverage 5%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.48 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/run2/eclipse/V_peak_2.65s.jpg
+exit=1
+$ python scripts/tools/qa.py picture ../takes/run2/eclipse/V.mp4 --at 2.75
+PICTURE: FAIL (peak frame 2.75 s)
+  [fire] near-black 74%, white of effect 0%, effect saturation 0.48, coverage 3%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.48 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/run2/eclipse/V_peak_2.75s.jpg
+exit=1

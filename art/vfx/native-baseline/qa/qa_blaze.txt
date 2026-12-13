@@ -1,0 +1,17 @@
+$ python scripts/tools/qa.py motion ../takes/run2/blaze/V.mp4 --until 16
+MOTION: WARN
+  warn: pop at 4.92 s (change 0.239, neighbours 0.013): a cut, a flash or a snap
+  warn: pop at 4.98 s (change 0.142, neighbours 0.020): a cut, a flash or a snap
+  warn: pop at 13.18 s (change 0.097, neighbours 0.003): a cut, a flash or a snap
+  LOOK: ../takes/run2/blaze/V_motion.png
+exit=0
+$ python scripts/tools/qa.py picture ../takes/run2/blaze/V.mp4 --w 320
+PICTURE: PASS (peak frame 5.30 s)
+  [fire] near-black 74%, white of effect 2%, effect saturation 0.44, coverage 10%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/run2/blaze/V_peak_5.30s.jpg
+exit=0
+$ python scripts/tools/qa.py picture ../takes/run2/blaze/V.mp4 --w 320 --hue 0,75
+PICTURE: PASS (peak frame 5.30 s)
+  [fire] near-black 74%, white of effect 2%, effect saturation 0.44, coverage 10%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: ../takes/run2/blaze/V_peak_5.30s.jpg
+exit=0
