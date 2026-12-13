@@ -1,0 +1,3 @@
+A=C:/Orel claude/scratch/eclipse-descent-v2/takes/daylight/A_elevated B=C:/Orel claude/scratch/eclipse-descent-v2/takes/daylight/B_elevated
+source contact frame A=134 B=135; white-peak offset A=+2 B=+2; B/W frames A=3 B=4
+output (sbs_daylight_elevated_fullspeed.mp4) contact frame left=134 right=134 -> ALIGNED

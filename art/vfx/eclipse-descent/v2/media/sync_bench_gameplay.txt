@@ -1,0 +1,3 @@
+A=C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_gameplay B=C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_gameplay
+source contact frame A=134 B=135; white-peak offset A=+3 B=+3; B/W frames A=4 B=4
+output (sbs_bench_gameplay_fullspeed.mp4) contact frame left=134 right=134 -> ALIGNED

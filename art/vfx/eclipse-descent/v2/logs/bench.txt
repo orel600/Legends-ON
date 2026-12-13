@@ -1,0 +1,195 @@
+$ node scripts/studio.mjs stop
+Game Stopped
+exit=0
+$ python scripts/build.py --kit eclipse --film
+staged SpriteDataLibInk16 1/2
+staged SpriteDataLibInk16 2/2
+staged SpriteDataLibInk17 1/1
+built: ReplicatedStorage.CrimsonKit, ServerScriptService.CrimsonKitServer, StarterPlayerScripts.CrimsonKitClient, Grid stage, Workspace.CrimsonCaster + TrainingDummy, Lighting (dark dusk)
+exit=0
+$ python /c/Orel claude/outbox/eclipse-adapt/adapter/install_adapter.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer --screen on
+installed: adapter 3063 chars, driver 3345 chars, kit=Eclipse ScreenFxNearby=true
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/install_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer
+SpriteDataLibDescent2 165035
+SpriteDataLibDescent3 97516
+SpriteDataLibDescent4 81553
+layer 30239 chars, driver 5701 chars, Enabled=false
+exit=0
+$ python scripts/tools/window.py show
+'Place2 - Roblox Studio' minimized=False visible=True rect=0,0,1940,1100
+exit=0
+$ node scripts/studio.mjs play
+Game Started
+exit=0
+$ node scripts/studio.mjs state
+- Current Studio Mode: Play
+- Available DataModels: Client, Server
+- Focused DataModel in the viewport: Client
+exit=0
+$ python scripts/tools/window.py size 2200 1340
+'Place2 - Roblox Studio' minimized=False visible=True rect=0,0,1940,1100
+exit=0
+$ python scripts/tools/film.py marker
+marker
+exit=0
+$ python scripts/tools/rec.py calibrate
+{'x': 3, 'y': 196, 'w': 1593, 'h': 832}
+exit=0
+$ python scripts/tools/film.py camera eclipse
+camera eclipse
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer off
+Enabled=false Only=
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/A1 --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 783, "repeats": 13, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A1\V.mp4 (motion at 1.40s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A1\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=nil LastEnabled=false AliveAtHit035=nil AliveAtHit060=nil Perf=enabled=false frames=391 avgMs=16.67 maxMs=18.57 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/A2 --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 782, "repeats": 14, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A2\V.mp4 (motion at 1.35s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A2\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=nil LastEnabled=false AliveAtHit035=nil AliveAtHit060=nil Perf=enabled=false frames=391 avgMs=16.67 maxMs=18.50 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/A3 --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 783, "repeats": 17, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A3\V.mp4 (motion at 1.33s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A3\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=nil LastEnabled=false AliveAtHit035=nil AliveAtHit060=nil Perf=enabled=false frames=391 avgMs=16.67 maxMs=19.15 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/A4 --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 783, "repeats": 11, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A4\V.mp4 (motion at 1.35s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A4\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=nil LastEnabled=false AliveAtHit035=nil AliveAtHit060=nil Perf=enabled=false frames=391 avgMs=16.67 maxMs=19.13 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer on
+Enabled=true Only=
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/B1 --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 783, "repeats": 15, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B1\V.mp4 (motion at 1.37s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B1\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.67 maxMs=32.16 layerEmitters=26 layerBeams=1222 layerLights=5 layerCrackles=93 layerBursts=22 layerParts=20 layerPeakLiveEst=45@2.10s fxChildrenPeak=52
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/B2 --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 782, "repeats": 13, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B2\V.mp4 (motion at 1.32s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B2\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.66 maxMs=19.26 layerEmitters=30 layerBeams=1334 layerLights=5 layerCrackles=105 layerBursts=26 layerParts=22 layerPeakLiveEst=45@2.05s fxChildrenPeak=51
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/B3 --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 783, "repeats": 12, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B3\V.mp4 (motion at 1.37s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B3\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=390 avgMs=16.67 maxMs=18.95 layerEmitters=30 layerBeams=1230 layerLights=5 layerCrackles=92 layerBursts=26 layerParts=22 layerPeakLiveEst=45@2.04s fxChildrenPeak=49
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/B4 --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 784, "repeats": 11, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B4\V.mp4 (motion at 1.37s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B4\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.363 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.67 maxMs=19.44 layerEmitters=26 layerBeams=1278 layerLights=5 layerCrackles=98 layerBursts=22 layerParts=20 layerPeakLiveEst=45@2.05s fxChildrenPeak=50
+exit=0
+$ node scripts/studio.mjs luau /c/Orel claude/scratch/eclipse-descent-v2/work/cam_gameplay.luau Client
+cam gameplay
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer on
+Enabled=true Only=
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_gameplay --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 783, "repeats": 11, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_gameplay\V.mp4 (motion at 1.68s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_gameplay\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.67 maxMs=18.84 layerEmitters=28 layerBeams=1258 layerLights=5 layerCrackles=96 layerBursts=24 layerParts=21 layerPeakLiveEst=45@2.05s fxChildrenPeak=51
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer off
+Enabled=false Only=
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_gameplay --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 784, "repeats": 12, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_gameplay\V.mp4 (motion at 1.72s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_gameplay\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=false AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=false frames=390 avgMs=16.67 maxMs=18.56 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+exit=0
+$ node scripts/studio.mjs luau /c/Orel claude/scratch/eclipse-descent-v2/work/cam_rear.luau Client
+cam rear
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer on
+Enabled=true Only=
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_rear --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 784, "repeats": 14, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_rear\V.mp4 (motion at 1.68s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_rear\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.67 maxMs=19.04 layerEmitters=30 layerBeams=1242 layerLights=5 layerCrackles=93 layerBursts=26 layerParts=22 layerPeakLiveEst=45@2.05s fxChildrenPeak=48
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer off
+Enabled=false Only=
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_rear --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 784, "repeats": 13, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_rear\V.mp4 (motion at 1.73s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_rear\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=false AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=false frames=390 avgMs=16.66 maxMs=18.59 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+exit=0
+$ node scripts/studio.mjs luau /c/Orel claude/scratch/eclipse-descent-v2/work/cam_elevated.luau Client
+cam elevated
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer on
+Enabled=true Only=
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_elevated --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 783, "repeats": 14, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_elevated\V.mp4 (motion at 1.70s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/B_elevated\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=true AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=true frames=391 avgMs=16.66 maxMs=18.81 layerEmitters=30 layerBeams=1222 layerLights=5 layerCrackles=92 layerBursts=26 layerParts=22 layerPeakLiveEst=45@2.03s fxChildrenPeak=48
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer off
+Enabled=false Only=
+exit=0
+$ python scripts/tools/shoot.py V 6.5 /c/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_elevated --times 0.5,1.0,1.5,1.9,2.1,2.2,2.3,2.4,2.6,3.0,4.0,5.5
+{"frames": 783, "repeats": 13, "size": [1592, 832]}
+clip C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_elevated\V.mp4 (motion at 1.70s of the take)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/bench/A_elevated\V_sheet.jpg
+exit=0
+$ python /c/Orel claude/outbox/eclipse-descent/v2/layer/set_layer.py /c/Orel claude/scratch/vfx-baseline-2026-12-13/vfx-designer read
+Ground=0, 0, -34 HitAt=2.35 LastEnabled=false AliveAtHit035=0 AliveAtHit060=0 Perf=enabled=false frames=391 avgMs=16.66 maxMs=18.69 layerEmitters=0 layerBeams=0 layerLights=0 layerCrackles=0 layerBursts=0 layerParts=0 layerPeakLiveEst=0@0.00s fxChildrenPeak=23
+exit=0
+$ python scripts/tools/film.py camera eclipse
+camera eclipse
+exit=0
+$ node scripts/studio.mjs stop
+Game Stopped
+exit=0
+$ python scripts/tools/window.py max
+'Place2 - Roblox Studio' minimized=False visible=True rect=-8,-8,1928,1040
+exit=0

@@ -1,0 +1,27 @@
+$ python scripts/tools/qa.py motion /c/Orel claude/scratch/eclipse-descent-v2/takes/hero/gameplay/E.mp4 --until 6.5
+MOTION: FAIL
+  FAIL: still for over 0.25 s from 3.05 s (the picture freezes)
+  FAIL: still for over 0.25 s from 3.57 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.28 s (the picture freezes)
+  FAIL: still for over 0.25 s from 5.58 s (the picture freezes)
+  FAIL: still for over 0.25 s from 6.00 s (the picture freezes)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/gameplay/E_motion.png
+exit=1
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-v2/takes/hero/gameplay/E.mp4 --hue 0,75
+PICTURE: FAIL (peak frame 2.00 s)
+  [fire] near-black 23%, white of effect 4%, effect saturation 0.68, coverage 27%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 23% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.68 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/gameplay/E_peak_2.00s.jpg
+exit=1
+$ python scripts/tools/qa.py picture /c/Orel claude/scratch/eclipse-descent-v2/takes/hero/A_gameplay/E.mp4 --hue 0,75
+PICTURE: FAIL (peak frame 1.95 s)
+  [fire] near-black 20%, white of effect 17%, effect saturation 0.68, coverage 30%, longest white-out 0 frames (reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: nothing left dark: 20% of the peak frame is near-black (limit 30%; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  FAIL: garish: the effect's mean saturation is 0.68 (limit 0.48; reference: near-black 38-69, white 0-11, saturation 0.24-0.40, coverage 13-42)
+  LOOK: C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/A_gameplay/E_peak_1.95s.jpg
+exit=1
+$ python scripts/tools/qa.py compare /c/Orel claude/scratch/eclipse-descent-v2/takes/hero/A_gameplay/E.mp4 /c/Orel claude/scratch/eclipse-descent-v2/takes/hero/gameplay/E.mp4 --align peak --times=-0.9,-0.6,-0.4,-0.25,-0.12,-0.05,0,0.1,0.3,0.6,1.5,3.0 --out /c/Orel claude/outbox/eclipse-descent/v2/sheets/hero_qa_compare_Agameplay_vs_gameplay_peak.jpg
+peaks: A 2.03 s, B 2.07 s
+Wrote C:/Orel claude/outbox/eclipse-descent/v2/sheets/hero_qa_compare_Agameplay_vs_gameplay_peak.jpg: answer 'A or B, and the two differences that decide it'. Swap the sides and ask again if close.
+exit=0

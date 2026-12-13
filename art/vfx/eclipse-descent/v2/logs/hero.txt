@@ -1,0 +1,26 @@
+hero_take gameplay
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/gameplay\E_sheet.jpg
+hero_take side
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/side\E_sheet.jpg
+hero_take rear
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/rear\E_sheet.jpg
+hero_take elevated
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/elevated\E_sheet.jpg
+hero_take hero layer launch
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/launch\E_sheet.jpg
+hero_take hero layer eclipse
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/eclipse\E_sheet.jpg
+hero_take hero layer sky
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/sky\E_sheet.jpg
+hero_take hero layer pillar
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/pillar\E_sheet.jpg
+hero_take hero layer bolts
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/bolts\E_sheet.jpg
+hero_take hero layer collapse
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/collapse\E_sheet.jpg
+off
+A hero_take gameplay (layer off)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/A_gameplay\E_sheet.jpg
+A hero_take hero (layer off)
+sheet C:/Orel claude/scratch/eclipse-descent-v2/takes/hero/A_hero\E_sheet.jpg
+on
