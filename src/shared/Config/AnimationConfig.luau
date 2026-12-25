@@ -120,7 +120,9 @@ local AnimationConfig = {
 		Tank_Skill_QuakeStomp_Full = 107981754592008, -- 4.12 de-spiked re-upload (tank 61690e6); was 113786737747435
 		Tank_Skill_TitanSlam_Full = 73032640436705, -- 4.12 de-spiked re-upload (tank 61690e6); was 76587642325625
 		Tank_Throw_Full = 85087222498981, -- 4.12 de-spiked re-upload (tank 61690e6); was 111687806467217
-		Tank_Walk = 92819741267989,
+		-- 9.12 Tank overhaul: heavy heel-to-toe stride (rig-animator gait on TankRig, built in an empty
+		-- Baseplate), arms keep the idle's rods-up hold. Was 92819741267989 (short shuffle).
+		Tank_Walk = 124544647971098,
 		Warrior_Combo3_Hit1_Recover = 116260632049359, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 133203897540969
 		Warrior_Combo3_Hit1_Strike = 105211621894185, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 135204153919728
 		Warrior_Combo3_Hit1_Windup = 85172174424839, -- v6 padded, 4.12 de-spiked re-upload (warrior c031b88, see ClipEnds); was 127151677980779
@@ -194,6 +196,39 @@ local AnimationConfig = {
 		Assassin_Stab4 = 127609387391052,
 		Mage_Combo1 = 124001913058607,
 		Mage_Combo2 = 133178843498095,
+		-- Warrior AAA (rig-animator, Stormforged rig; uploaded to the LegendsOn group 12-10)
+		WAAA_BattleCry = 113817949918559,
+		WAAA_Block_Impact = 71060977303419,
+		WAAA_Combo = 75791852857083,
+		WAAA_Death = 130810669306981,
+		WAAA_Dodge = 116736776667580,
+		WAAA_Fall = 118233320203098,
+		WAAA_Guard_Loop = 134606764999789,
+		WAAA_Guard_Raise = 108111935894853,
+		WAAA_HitReact = 120988125625102,
+		WAAA_Idle = 124911223932626,
+		WAAA_Jump = 108783865228532,
+		WAAA_Knockback = 74141375245460,
+		WAAA_Land = 75225474263228,
+		WAAA_Lunge = 81688861946653,
+		WAAA_Parry = 104302267226674,
+		WAAA_Run = 101653230530883,
+		WAAA_Skyfall = 113739448722730,
+		WAAA_Spin_Charge = 119380549397855,
+		WAAA_Spin_Release = 115614989040598,
+		WAAA_Sprint = 126997238407018,
+		WAAA_Stagger = 102148377338137,
+		WAAA_Turn_L = 136697960814459,
+		WAAA_Turn_R = 89691669387589,
+		WAAA_Walk = 74910691210855,
+		WAAA_Whirlwind = 98066812837302,
+		-- Warrior V6 body motion (rig-animator on SwordFighterRigV6, 12-11; creative-work/warrior-v6/rig).
+		-- Run / walk: stride matched to the ground at the V6 visual's 1.25 scale under Stride.Kits.Warrior
+		-- (the 12-10 run's feet were planted 9-11% of the frames at 16 studs/s, this one 26-35%).
+		V6_Run = 71835586320098, -- not wired: Orel 12-11 kept Nir's shared run (RunClip) for the Warrior
+		V6_Walk = 93543748132686,
+		V6_Knockdown = 110768913896556, -- dropped to one knee on the sword, held until GetUp
+		V6_GetUp = 78289564082920,
 	} :: { [string]: number },
 	-- The Tank's v1 uploads (3.12, Storm Maces era), kept for a rollback: not registered.
 	TankAssetIds_v1 = {
@@ -220,29 +255,29 @@ local AnimationConfig = {
 	-- marker on each of the 9 *_Strike clips).
 	WarriorClipIds_v2 = {
 		Warrior_Guard_Loop = 118645005786691,
-		Warrior_Guard_Raise = 101942829096390, -- 4.12 de-spiked re-upload (warrior c031b88); was 117718822093010
+		Warrior_Guard_Raise = 138160157932090, -- 12-09 rig-animator polish (warrior-overhaul); was 101942829096390
 		Warrior_Idle = 82191681998588,
 		Warrior_Lunge_Recover = 121162954479379, -- 4.12 de-spiked re-upload (warrior c031b88); was 125429572586313
 		Warrior_Lunge_Strike = 74270421410553, -- 4.12 de-spiked re-upload (warrior c031b88); was 117923834697618
 		Warrior_Lunge_Windup = 87364740908115, -- 4.12 de-spiked re-upload (warrior c031b88); was 86465772976634
-		Warrior_Parry_Recover = 96992618405602, -- 4.12 de-spiked re-upload (warrior c031b88); was 72587004622436
-		Warrior_Parry_Strike = 81085219830972, -- 4.12 de-spiked re-upload (warrior c031b88); was 84313187834863
-		Warrior_Parry_Windup = 134510860170920, -- 4.12 de-spiked re-upload (warrior c031b88); was 97050590472321
+		Warrior_Parry_Recover = 131271794513824, -- 12-09 rig-animator polish (warrior-overhaul); was 96992618405602
+		Warrior_Parry_Strike = 137075710903652, -- 12-09 rig-animator polish (warrior-overhaul); was 81085219830972
+		Warrior_Parry_Windup = 131788833534538, -- 12-09 rig-animator polish (warrior-overhaul); was 134510860170920
 		Warrior_Run = 138213823431650,
-		Warrior_Skill_BattleCry_Recover = 90707938893543, -- 4.12 de-spiked re-upload (warrior c031b88); was 92832648573053
-		Warrior_Skill_BattleCry_Strike = 115787770829784, -- 4.12 de-spiked re-upload (warrior c031b88); was 113115214753391
-		Warrior_Skill_BattleCry_Windup = 71245278567381, -- 4.12 de-spiked re-upload (warrior c031b88); was 100181410480163
-		Warrior_Skill_Skyfall_Recover = 88093854225849, -- 4.12 de-spiked re-upload (warrior c031b88); was 90506108183732
-		Warrior_Skill_Skyfall_Strike = 114449419857074, -- 4.12 de-spiked re-upload (warrior c031b88); was 79203269046171
-		Warrior_Skill_Skyfall_Windup = 79566267650402, -- 4.12 de-spiked re-upload (warrior c031b88); was 115402868148401
-		Warrior_Skill_Whirlwind_Recover = 86991124956025, -- 4.12 de-spiked re-upload (warrior c031b88); was 135335810879893
-		Warrior_Skill_Whirlwind_Strike = 91446229955660, -- 4.12 de-spiked re-upload (warrior c031b88); was 123758932804596
-		Warrior_Skill_Whirlwind_Windup = 133444780063919, -- 4.12 de-spiked re-upload (warrior c031b88); was 130416818277349
+		Warrior_Skill_BattleCry_Recover = 118211924188862, -- 12-09 rig-animator polish (warrior-overhaul); was 90707938893543
+		Warrior_Skill_BattleCry_Strike = 117076272902554, -- 12-09 rig-animator polish (warrior-overhaul); was 115787770829784
+		Warrior_Skill_BattleCry_Windup = 83710486207630, -- 12-09 rig-animator polish (warrior-overhaul); was 71245278567381
+		Warrior_Skill_Skyfall_Recover = 132751438498091, -- 12-09 rig-animator polish (warrior-overhaul); was 88093854225849
+		Warrior_Skill_Skyfall_Strike = 110102930073972, -- 12-09 rig-animator polish (warrior-overhaul); was 114449419857074
+		Warrior_Skill_Skyfall_Windup = 70495769196323, -- 12-09 rig-animator polish (warrior-overhaul); was 79566267650402
+		Warrior_Skill_Whirlwind_Recover = 97860735305043, -- 12-09 rig-animator polish (warrior-overhaul); was 86991124956025
+		Warrior_Skill_Whirlwind_Strike = 123216099321420, -- 12-09 rig-animator polish (warrior-overhaul); was 91446229955660
+		Warrior_Skill_Whirlwind_Windup = 79736612531665, -- 12-09 rig-animator polish (warrior-overhaul); was 133444780063919
 		Warrior_Whirlwind_ChargeHold = 84638833809689,
-		Warrior_Whirlwind_ChargeStart = 128673016906778, -- 4.12 frame 0 matches Warrior_Idle (ARI a5a00e3); was 75047862437723
-		Warrior_Whirlwind_Release_Recover = 136993080666745, -- 4.12 de-spiked re-upload (warrior c031b88); was 76742622210107
-		Warrior_Whirlwind_Release_Strike = 133927666068439, -- 4.12 de-spiked re-upload (warrior c031b88); was 95530613960836
-		Warrior_Whirlwind_Release_Windup = 93162489957992, -- 4.12 de-spiked re-upload (warrior c031b88); was 109289487864269
+		Warrior_Whirlwind_ChargeStart = 128499626154446, -- 12-09 rig-animator polish (warrior-overhaul); was 128673016906778
+		Warrior_Whirlwind_Release_Recover = 115605290822635, -- 12-09 rig-animator polish (warrior-overhaul); was 136993080666745
+		Warrior_Whirlwind_Release_Strike = 132795777716253, -- 12-09 rig-animator polish (warrior-overhaul); was 133927666068439
+		Warrior_Whirlwind_Release_Windup = 135557570392069, -- 12-09 rig-animator polish (warrior-overhaul); was 93162489957992
 	} :: { [string]: number },
 	-- ARI's v2 combo uploads, NOT registered: the combo plays #170's no-snap clips (padded, ClipEnds,
 	-- hit 3 one Full clip; main 0403c43), which the v2 phase clips would undo (their lengths do not
@@ -267,7 +302,7 @@ local AnimationConfig = {
 	-- State entries that keep FadeIn: one whose frame 0 rolls a joint ~180 deg from the idle clip, where a
 	-- longer blend flips it in a frame (Warrior_Whirlwind_ChargeStart, 147 deg, QUINN 4.12, until ARI
 	-- matched its frame 0 to Warrior_Idle in a5a00e3). Empty = every entry uses FadeInSlow.
-	FastEntryClips = {} :: { string },
+	FastEntryClips = { "WAAA_Guard_Raise" } :: { string }, -- (its raise is the guard's own 0.15 s)
 	-- A combo opener fades in with FadeIn only while the kit's own loops (Locomotion) hold the bones at
 	-- least this much (summed current weight); the Tank drawing his rods for this very attack does not.
 	LoopsHoldWeight = 0.9,
@@ -309,6 +344,72 @@ local AnimationConfig = {
 		SkipClips = {} :: { string }, -- clips that leave the ground on purpose (a hover)
 	},
 
+	-- Run feel (Nir 6.12): rigged heroes lean into their run and bank into turns, tilted about the
+	-- point under their feet (the feet stay put). Written on the same root weld as FootPlant.
+	-- In Play, workspace attribute "RunLean" (true / false) overrides Enabled live.
+	RunLean = {
+		Enabled = true,
+		Attribute = "RunLean",
+		FullSpeed = 18, -- studs/s that gives the full lean (heroes run ~16)
+		ForwardDeg = 7, -- forward lean at full speed
+		SideDeg = 3, -- lean toward a sideways step at full speed
+		BackDeg = 3, -- most backward lean while back-pedalling
+		AccelDegPerUnit = 0.12, -- extra lean per stud/s² of speed change (a start leans in, a stop settles back)
+		AccelMaxDeg = 4,
+		BankDegPerRad = 4, -- lean into a turn, per rad/s of turning, at full speed
+		BankMaxDeg = 6,
+		AirScale = 0.5, -- lean kept while in the air
+		Response = 9, -- how fast the lean follows (1/s; higher = snappier)
+	},
+
+	-- Walk / run playback speed per kit, on top of the stock Animate's own speed sync, so a kit's
+	-- stride matches the ground (no foot sliding). 1 = unchanged. In Play, workspace attribute
+	-- "RunStride_<Kit>" (a number, e.g. RunStride_Warrior = 1.15) overrides the kit's value live.
+	Stride = {
+		Default = 1,
+		-- Asta 3, 6.12, on the Superhero run (RunClip): best between 1.0 and ~1.2; Tank (slower) ~1.35
+		Kits = { Warrior = 1, Tank = 1.3, Archer = 1.1, Mage = 1.1, Assassin = 1 } :: { [string]: number },
+		-- Walk only, where a kit's own walk wants another speed than its run (Orel 12-11: the Warrior keeps
+		-- Nir's shared run; V6_Walk is stride-matched at 0.84 on the V6 visual's 1.25 scale)
+		WalkKits = { Warrior = 0.84 } :: { [string]: number },
+		AttributePrefix = "RunStride_",
+	},
+
+	-- The run every hero plays (Nir 6.12 picked it from Asta's side-by-side of Roblox's own free runs:
+	-- least foot sliding on all 5 classes). Roblox's "Superhero" run. Replaces the stock run and the
+	-- kits' own runs (Warrior_Run, Tank_Run); idle / walk unchanged. 0 = off (the old runs).
+	RunClip = 616117076,
+
+	-- While running, the weapon arms swing less (people holding a weapon do), so the weapon stays
+	-- steadier: each listed arm Bone keeps only (1 - Damp) of its swing around its own average pose.
+	-- Off during attack / state clips. Sides by the hand(s) holding a weapon (ModelSwapConfig).
+	SteadyArms = {
+		Damp = 0.6,
+		MinSpeed = 4, -- studs/s (flat) from which it applies
+		Kits = {
+			Warrior = { "Right" },
+			Mage = { "Right" },
+			Archer = { "Left" },
+			Assassin = { "Right", "Left" },
+			Tank = { "Right", "Left" },
+		} :: { [string]: { string } },
+		Bones = { "UpperArm", "LowerArm" }, -- per side: "RightUpperArm", ...
+		-- Kits whose long weapon hit the floor on the shared run (Asta 3, 6.12: Warrior sword tip-down,
+		-- Tank drawn rods): their weapon arms (and hands) hold the kit's own idle ready-pose instead
+		-- (Nir-approved hold), recorded while the kit's idle clip plays, at HoldWeight. Only while the
+		-- kit's own loops are on (Tank: rods drawn).
+		HoldFromIdle = { Warrior = true, Tank = true } :: { [string]: boolean },
+		HoldWeight = 0.85,
+		HoldBones = { "UpperArm", "LowerArm", "Hand" },
+	},
+
+	-- Studio A/B only: workspace attribute holding a run AnimationId (number) that every hero's run
+	-- plays instead (e.g. Roblox's own Rthro run 2510198475). Unset = normal.
+	RunClipTestAttribute = "RunClipTest",
+
+	-- Fade for the idle / walk / run loops (softer start and stop than the other mirrored tracks).
+	LocomotionFade = 0.2,
+
 	-- Clips padded with their last pose held past the authored end (art/char/warrior/anims/pad_end.py):
 	-- the seconds where the motion ends. A non-looped clip that reached its own end kept fading at
 	-- 0.3-0.6 weight under the next clip and ignored Stop (Asta 3, #170), so these never reach it.
@@ -326,66 +427,62 @@ local AnimationConfig = {
 	-- no entry (e.g. Combo "Four", Charge "Overhead") has no clips: that action uses the fallback.
 	Kits = {
 		Warrior = {
+			-- Warrior AAA (Phase 2, rig-animator on the Stormforged rig, art/char/warrior/anims/kfs/WAAA_*).
+			-- Every Hit marker sits on the server's own windup time (docs/art/warrior-aaa/phase0-audit.md),
+			-- so each segment plays at 1x and no gameplay timing moves. Rollback: the block in git history
+			-- before this one (WB-B combo, Warrior_* v2 clips).
 			Combo = {
-				-- WB-B (picks-final: Warrior basic WB B): ARI's one sample-move clip, cut at its own markers. Each
-				-- step runs from its Windup marker (step 1 from 0) to the next step's, and its strike segment
-				-- starts on the clip's Hit marker, so the hit lands on the clip's hit at any balance timing.
-				-- The previous cuts (#170's Warrior_Combo3_* clips) are kept in AssetIds.
+				-- one clip, three hits: forehand flat slash, backhand rising cut, two-hand overhead cleave
 				Three = {
-					{ Sample = "Warrior_WB", Hit = 1, EndAt = 2 },
-					{ Sample = "Warrior_WB", Hit = 2, EndAt = 3 },
-					{ Sample = "Warrior_WB", Hit = 3 },
+					{ Sample = "WAAA_Combo", Hit = 1, EndAt = 2, Root = false },
+					{ Sample = "WAAA_Combo", Hit = 2, EndAt = 3, Root = false },
+					{ Sample = "WAAA_Combo", Hit = 3, Root = false },
 				},
 			} :: { [string]: { AttackAnim } },
 			Special = {
-				Lunge = {
-					Windup = "Warrior_Lunge_Windup",
-					Strike = "Warrior_Lunge_Strike",
-					Recover = "Warrior_Lunge_Recover",
-				},
+				Lunge = { Sample = "WAAA_Lunge", Hit = 1, Root = false }, -- WN4: the thrust lands as the dash ends
 			} :: { [string]: AttackAnim },
-			Charge = { -- the release (WarriorCharge's AttackStarted)
-				Spin = {
-					Windup = "Warrior_Whirlwind_Release_Windup",
-					Strike = "Warrior_Whirlwind_Release_Strike",
-					Recover = "Warrior_Whirlwind_Release_Recover",
-				},
+			Charge = { -- the release (WarriorCharge's AttackStarted); the coil plays while charging
+				Spin = { Sample = "WAAA_Spin_Release", Hit = 1, Root = false, Charge = "WAAA_Spin_Charge" },
 			} :: { [string]: AttackAnim },
-			-- The class skills (ids ClassWarrior*: ARI's clips v2). Timings are the skills' own.
 			ByAction = {
-				ClassWarriorWhirl = {
-					Windup = "Warrior_Skill_Whirlwind_Windup",
-					Strike = "Warrior_Skill_Whirlwind_Strike",
-					Recover = "Warrior_Skill_Whirlwind_Recover",
-				},
-				ClassWarriorCry = {
-					Windup = "Warrior_Skill_BattleCry_Windup",
-					Strike = "Warrior_Skill_BattleCry_Strike",
-					Recover = "Warrior_Skill_BattleCry_Recover",
-				},
-				ClassWarriorSkyfall = {
-					Windup = "Warrior_Skill_Skyfall_Windup",
-					Strike = "Warrior_Skill_Skyfall_Strike",
-					Recover = "Warrior_Skill_Skyfall_Recover",
-				},
+				ClassWarriorWhirl = { Sample = "WAAA_Whirlwind", Hit = 1, Root = false },
+				ClassWarriorCry = { Sample = "WAAA_BattleCry", Hit = 1, Root = false },
+				ClassWarriorSkyfall = { Sample = "WAAA_Skyfall", Hit = 1, Root = false },
 			} :: { [string]: ActionAnim },
 			-- Played once, upper body, on the parrier when a parry lands (CombatEvent "Parried").
-			Parry = "Warrior_Parry_Full",
-			-- On a rigged visual: these replace the stock Animate script's tracks of that name
-			-- (idle / run; the stock walk blends under the run) on the visual, with its speed and weight.
-			Locomotion = { idle = "Warrior_Idle", run = "Warrior_Run" } :: { [string]: string },
+			Parry = "WAAA_Parry",
+			-- the kit's own loops in place of the stock Animate tracks of that name (idle / walk / run /
+			-- jump / fall); OwnRun = true would keep a kit's own run instead of the shared RunClip
+			Locomotion = {
+				idle = "WAAA_Idle",
+				walk = "V6_Walk", -- run: Nir's shared RunClip (Orel 12-11)
+				jump = "WAAA_Jump",
+				fall = "WAAA_Fall",
+			} :: { [string]: string },
+			-- things that happen TO the hero (CharacterAnimator hookReactions; presentation only)
+			Reactions = {
+				Hit = "WAAA_HitReact",
+				Blocked = "WAAA_Block_Impact",
+				Knockback = "WAAA_Knockback",
+				Stagger = "WAAA_Stagger",
+				Knockdown = "V6_Knockdown", -- held on its kneel until the status ends
+				GetUp = "V6_GetUp",
+				Land = "WAAA_Land",
+				Death = "WAAA_Death",
+			} :: { [string]: string },
 			-- ActionState loops, by state, then by the pick that owns the state.
 			States = {
 				Charging = {
 					Pick = "Charge",
 					ByChoice = {
-						Spin = { Enter = "Warrior_Whirlwind_ChargeStart", Loop = "Warrior_Whirlwind_ChargeHold" },
+						Spin = { Enter = "WAAA_Spin_Charge", Loop = "WAAA_Spin_Charge" },
 					} :: { [string]: StateClips },
 				},
 				Guarding = {
 					Pick = "Guard",
 					ByChoice = { -- upper body only: the walk plays under it
-						Partial = { Enter = "Warrior_Guard_Raise", Loop = "Warrior_Guard_Loop" },
+						Partial = { Enter = "WAAA_Guard_Raise", Loop = "WAAA_Guard_Loop" },
 					} :: { [string]: StateClips },
 				},
 			},

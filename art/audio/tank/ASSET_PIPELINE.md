@@ -70,3 +70,29 @@ Total round 2: 32 credits. Balance after: 2725. Grand total for the Tank: 50 cre
 Mixing: `art/vfx/tank-preview-3d/mix.py` (Python, numpy, ffmpeg, pyloudnorm). Per option (24) it layers the new body + signature clips (aligned by their loudest transient to the move's key frame), the 18 round-1 clips at half gain, Kenney CC0 impacts (punch, metal, plate, mining, bell, chop, cloth), and synthesized layers (click transient, sub thump, sizzle, bell ring, reversed suck). Output: 3 variants per option (pitch +/-6%, +/-12 ms offsets, +/-10% gain), -16 LUFS integrated, true peak <= -1 dBFS (report: `mix_report.json`).
 
 VFX textures (`art/vfx/tank-preview-3d/tex/`): made with Python (Pillow/numpy) by `tex.py`: 4x4 flipbook sheets at 512 px (smoke, flash, ember, wisp, runes), 256 px decals (crack, rune circle), glow and ring gradient. No AI images, no paid assets.
+
+
+## Overhaul round (2026-12-09)
+
+ElevenLabs Sound Effects v2 via Creative Claw, 1 take each, Orel's yes 12-09 (estimate 22 credits). Balance 1,155 before, 1,133 after.
+
+| File | Use | Seconds | Credits | Takes | LegendsOn asset |
+|---|---|---|---|---|---|
+| overhaul/raw/tank_footstep.mp3 | armoured step (step layer) | 2 | 1 | 1 | 96376296357109 |
+| overhaul/raw/tank_armor_shift.mp3 | plates shifting (step layer) | 2 | 1 | 1 | 111942191774208 |
+| overhaul/raw/tank_rod_whoosh.mp3 | rod whoosh (Titan spin layer) | 2 | 1 | 1 | 98037384360030 |
+| overhaul/raw/tank_chain_rattle.mp3 | chain snaps taut (hook bite) | 2 | 1 | 1 | 86012736450303 |
+| overhaul/raw/tank_combo_hit.mp3 | combo cuts 1-2 hit | 2 | 1 | 1 | 108557199038838 |
+| overhaul/raw/tank_finisher_impact.mp3 | combo finisher (TN1) | 3 | 2 | 1 | 78449581420990 |
+| overhaul/raw/tank_guard_raise.mp3 | guard raise | 2 | 1 | 1 | 106408536829766 |
+| overhaul/raw/tank_guard_block.mp3 | blocked hit (TN2) | 2 | 1 | 1 | 97069876468338 |
+| overhaul/raw/tank_parry.mp3 | parry (TN3) | 2 | 1 | 1 | 116154457586172 |
+| overhaul/raw/tank_earthbreaker_charge.mp3 | Earth Breaker charge (TN4 windup) | 3 | 2 | 1 | 115701076044362 |
+| overhaul/raw/tank_earthbreaker_slam.mp3 | Earth Breaker slam (TN4) | 4 | 2 | 1 | 85541051312003 |
+| overhaul/raw/tank_hook_throw_yank.mp3 | hook throw + yank (TN5) | 3 | 2 | 1 | 137965160647458 |
+| overhaul/raw/tank_titan_slam.mp3 | Titan Slam landing (TN8) | 5 | 2 | 1 | 138759092246358 |
+| overhaul/raw/tank_quake_stomp.mp3 | Quake Stomp (TN6) | 4 | 2 | 1 | 106868822207551 |
+| overhaul/raw/tank_bulwark_activate.mp3 | Iron Bulwark (TN7) | 3 | 2 | 1 | 135877688418378 |
+
+Total overhaul round: 22 credits. Grand total for the Tank: 72 credits.
+

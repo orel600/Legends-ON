@@ -1,0 +1,338 @@
+[
+ {
+  "file": "warrior-b-battlecry.ogg",
+  "type": "Audio",
+  "assetId": "77926202306619",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-b-battlecry_v2.ogg",
+  "type": "Audio",
+  "assetId": "92931484422751",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-b-battlecry_v3.ogg",
+  "type": "Audio",
+  "assetId": "90385761031469",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-block.ogg",
+  "type": "Audio",
+  "assetId": "131424761107109",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-block_v2.ogg",
+  "type": "Audio",
+  "assetId": "129590713892833",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-block_v3.ogg",
+  "type": "Audio",
+  "assetId": "134491176366412",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-charge.ogg",
+  "type": "Audio",
+  "assetId": "117565954932996",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-charge_v2.ogg",
+  "type": "Audio",
+  "assetId": "80617423019432",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-charge_v3.ogg",
+  "type": "Audio",
+  "assetId": "108704999773127",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-release.ogg",
+  "type": "Audio",
+  "assetId": "117697085284642",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-release_v2.ogg",
+  "type": "Audio",
+  "assetId": "133411491148993",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-c-release_v3.ogg",
+  "type": "Audio",
+  "assetId": "109246440916612",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-dodge.ogg",
+  "type": "Audio",
+  "assetId": "114769219859008",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-dodge_v2.ogg",
+  "type": "Audio",
+  "assetId": "78397865085024",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-dodge_v3.ogg",
+  "type": "Audio",
+  "assetId": "86090686331130",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-f-parry.ogg",
+  "type": "Audio",
+  "assetId": "130146209294062",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-f-parry_v2.ogg",
+  "type": "Audio",
+  "assetId": "99019998530993",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-f-parry_v3.ogg",
+  "type": "Audio",
+  "assetId": "91442888934345",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-g-skyfall.ogg",
+  "type": "Audio",
+  "assetId": "93239974957859",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-g-skyfall_v2.ogg",
+  "type": "Audio",
+  "assetId": "119783062722830",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-g-skyfall_v3.ogg",
+  "type": "Audio",
+  "assetId": "99555063196454",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-guard.ogg",
+  "type": "Audio",
+  "assetId": "74711211344258",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-guard_v2.ogg",
+  "type": "Audio",
+  "assetId": "136457895651744",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-guard_v3.ogg",
+  "type": "Audio",
+  "assetId": "72465070222900",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-land.ogg",
+  "type": "Audio",
+  "assetId": "97486001388715",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-land_v2.ogg",
+  "type": "Audio",
+  "assetId": "99181583638214",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-land_v3.ogg",
+  "type": "Audio",
+  "assetId": "128411264195813",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-1.ogg",
+  "type": "Audio",
+  "assetId": "122183812779633",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-1_v2.ogg",
+  "type": "Audio",
+  "assetId": "115895677951110",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-1_v3.ogg",
+  "type": "Audio",
+  "assetId": "85151761706466",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-2.ogg",
+  "type": "Audio",
+  "assetId": "84713350944003",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-2_v2.ogg",
+  "type": "Audio",
+  "assetId": "139371759528037",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-2_v3.ogg",
+  "type": "Audio",
+  "assetId": "102295098957219",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-3.ogg",
+  "type": "Audio",
+  "assetId": "140428680718002",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-3_v2.ogg",
+  "type": "Audio",
+  "assetId": "94869358971786",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-3_v3.ogg",
+  "type": "Audio",
+  "assetId": "104571067858688",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-4.ogg",
+  "type": "Audio",
+  "assetId": "128128336752763",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-4_v2.ogg",
+  "type": "Audio",
+  "assetId": "126303714708915",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-step-4_v3.ogg",
+  "type": "Audio",
+  "assetId": "109503519543041",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-v-whirlwind.ogg",
+  "type": "Audio",
+  "assetId": "138177121283713",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-v-whirlwind_v2.ogg",
+  "type": "Audio",
+  "assetId": "82204758262474",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-v-whirlwind_v3.ogg",
+  "type": "Audio",
+  "assetId": "124233407183111",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-x-lunge.ogg",
+  "type": "Audio",
+  "assetId": "113583950750585",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-x-lunge_v2.ogg",
+  "type": "Audio",
+  "assetId": "132882330762174",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-x-lunge_v3.ogg",
+  "type": "Audio",
+  "assetId": "127925879387787",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-z-combo.ogg",
+  "type": "Audio",
+  "assetId": "90228905085895",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-z-combo_v2.ogg",
+  "type": "Audio",
+  "assetId": "137748374951997",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "warrior-z-combo_v3.ogg",
+  "type": "Audio",
+  "assetId": "132102986590804",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]

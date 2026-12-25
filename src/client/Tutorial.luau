@@ -324,7 +324,7 @@ function Tutorial.start()
 			body.Text = "Coins, wood and stone upgrade your gear at the Forge. Team battles: the Portal."
 			skip.Visible = false
 			-- phones: shorter, the quest chip / party / bounty lines come back to that corner now
-			task.delay(if compact then 4 else 7, function()
+			task.delay(if compact then 6 else 7, function() -- new-player audit 5.12: 4 s on a phone went unseen
 				if step >= Config.DoneStep then
 					card.Visible = false
 				end

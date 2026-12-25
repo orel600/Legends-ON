@@ -85,6 +85,11 @@ end
 -- Adds coins to a loaded player's saved data. Returns the amount actually added (0 if not loaded).
 function RewardService.addCoins(player: Player, amount: number, reason: string): number
 	local data = PlayerData.get(player)
+	-- NaN / infinity would poison the saved balance for good (a NaN never compares, so never spends)
+	if amount ~= amount or amount == math.huge then
+		warn(`RewardService: refused a bad coin amount ({tostring(amount)}) for {player.Name} ({reason})`)
+		return 0
+	end
 	amount = math.floor(amount)
 	if not data or amount <= 0 then
 		return 0
@@ -107,7 +112,7 @@ end
 -- Spends coins if the player has enough. Returns true when paid. (The forge.)
 function RewardService.spendCoins(player: Player, amount: number, reason: string): boolean
 	local data = PlayerData.get(player)
-	if not data or amount <= 0 or (data.Coins or 0) < amount then
+	if not data or amount ~= amount or amount <= 0 or (data.Coins or 0) < amount then
 		return false
 	end
 	data.Coins -= amount

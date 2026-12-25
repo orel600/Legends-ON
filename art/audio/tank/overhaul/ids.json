@@ -1,0 +1,107 @@
+[
+ {
+  "file": "tank_armor_shift.ogg",
+  "type": "Audio",
+  "assetId": "111942191774208",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_bulwark_activate.ogg",
+  "type": "Audio",
+  "assetId": "135877688418378",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_chain_rattle.ogg",
+  "type": "Audio",
+  "assetId": "86012736450303",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_combo_hit.ogg",
+  "type": "Audio",
+  "assetId": "108557199038838",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_earthbreaker_charge.ogg",
+  "type": "Audio",
+  "assetId": "115701076044362",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_earthbreaker_slam.ogg",
+  "type": "Audio",
+  "assetId": "85541051312003",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_finisher_impact.ogg",
+  "type": "Audio",
+  "assetId": "78449581420990",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_footstep.ogg",
+  "type": "Audio",
+  "assetId": "96376296357109",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_guard_block.ogg",
+  "type": "Audio",
+  "assetId": "97069876468338",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_guard_raise.ogg",
+  "type": "Audio",
+  "assetId": "106408536829766",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_hook_throw_yank.ogg",
+  "type": "Audio",
+  "assetId": "137965160647458",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_parry.ogg",
+  "type": "Audio",
+  "assetId": "116154457586172",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_quake_stomp.ogg",
+  "type": "Audio",
+  "assetId": "106868822207551",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_rod_whoosh.ogg",
+  "type": "Audio",
+  "assetId": "98037384360030",
+  "moderation": "Reviewing",
+  "done": true
+ },
+ {
+  "file": "tank_titan_slam.ogg",
+  "type": "Audio",
+  "assetId": "138759092246358",
+  "moderation": "Reviewing",
+  "done": true
+ }
+]

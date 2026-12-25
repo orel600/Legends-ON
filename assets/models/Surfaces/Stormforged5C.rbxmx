@@ -1,0 +1,28 @@
+<roblox version="4">
+  <Item class="SurfaceAppearance" referent="0">
+    <Properties>
+      <string name="Name">Stormforged5C</string>
+      <Content name="ColorMapContent">
+        <uri>rbxassetid://97514595369317</uri>
+      </Content>
+      <Content name="NormalMapContent">
+        <uri>rbxassetid://83048453845674</uri>
+      </Content>
+      <Content name="MetalnessMapContent">
+        <uri>rbxassetid://115742818406749</uri>
+      </Content>
+      <Content name="RoughnessMapContent">
+        <uri>rbxassetid://137786588903076</uri>
+      </Content>
+      <Content name="EmissiveMaskContent">
+        <uri>rbxassetid://95745502420646</uri>
+      </Content>
+      <float name="EmissiveStrength">1.2</float>
+      <Color3 name="EmissiveTint">
+        <R>1</R>
+        <G>1</G>
+        <B>1</B>
+      </Color3>
+    </Properties>
+  </Item>
+</roblox>

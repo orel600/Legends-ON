@@ -1244,7 +1244,10 @@ local function endReturn(creature: Creature)
 	creature.returnProgressPosition = nil
 	creature.model:SetAttribute("LeashReturning", nil)
 	local combatant = HealthService.get(creature.model)
-	if combatant and combatant.alive and not combatant.downed then
+	-- Go-live run 5.12: a gentle (first-time) camp healed to full every time the new hero died, so
+	-- each try started over. It keeps its wounds now.
+	local keepWounds = creature.model:GetAttribute("GentleCamp") == true
+	if combatant and combatant.alive and not combatant.downed and not keepWounds then
 		HealthService.setHealth(creature.model, combatant.maxHealth)
 	end
 	-- Asta 4.12 (PR 237): full health = a fresh fight. Its health phases start over (and the boss
@@ -1301,7 +1304,8 @@ local function returnHome(creature: Creature)
 	end
 	-- heals on the way: from where it is to full over RegenSeconds
 	local combatant = HealthService.get(creature.model)
-	if combatant and combatant.health < combatant.maxHealth then
+	local keepWounds = creature.model:GetAttribute("GentleCamp") == true
+	if combatant and combatant.health < combatant.maxHealth and not keepWounds then
 		HealthService.heal(creature.model, combatant.maxHealth * Ai.TickSeconds / LeashReturn.RegenSeconds)
 	end
 	local last = creature.returnProgressPosition
@@ -1313,6 +1317,13 @@ local function returnHome(creature: Creature)
 	local slow = now - since > LeashReturn.MaxSeconds
 	if (stuck or slow) and not playerNear(root.Position, LeashReturn.OutOfViewStuds) then
 		putHome(creature)
+		return
+	end
+	-- New-player recheck 3 (5.12, Asta): a Bogspitter that could not reach its spawn spot at the pond
+	-- stayed in "leash return" (immune, healing) for 100 s while the hero stood beside it. Stuck with
+	-- someone watching: end the return where it stands (full health, a fresh fight), no teleport pop.
+	if stuck then
+		endReturn(creature)
 		return
 	end
 	if now - since > LeashReturn.HardMaxSeconds then
@@ -1339,6 +1350,9 @@ end
 local function leashImmunity(target: Combatant, amount: number, info: HealthService.DamageInfo): number
 	if not LeashReturn.Immune or target.model:GetAttribute("LeashReturning") ~= true then
 		return amount
+	end
+	if target.model:GetAttribute("GentleCamp") == true then
+		return amount -- go-live run 5.12: a new player's hits on a first-time camp always count
 	end
 	local creature = creatures[target.model]
 	local now = os.clock()

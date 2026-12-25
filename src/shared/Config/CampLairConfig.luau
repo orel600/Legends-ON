@@ -84,7 +84,7 @@ local CampLairConfig = {
 	},
 
 	-- Night glow colours (client TownLife "TownNightGlow": Neon after dusk, no PointLight on phones).
-	TorchNight = C(255, 160, 70),
+	TorchNight = C(255, 120, 40), -- deep orange: Neon brightens it (255,160,70 read as yellow)
 	FrostNight = C(150, 220, 255),
 
 	Camps = {

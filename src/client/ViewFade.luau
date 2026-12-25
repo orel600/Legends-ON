@@ -42,9 +42,12 @@ end
 local nearOnly: { [BasePart]: boolean } = {}
 -- Big crowns over your head (attribute FadeNear, TownProps.tree): faded from NearCameraCrown away.
 local crown: { [BasePart]: boolean } = {}
+-- Gather rocks and crystals (recheck 5.12, Asta: a rock face filled a third of the screen beside the
+-- lens, only 4 of its 25 pieces faded): their pieces fade from NearCameraSolid away, like trunks.
+local gatherPiece: { [BasePart]: boolean } = {}
 
 local function wanted(part: BasePart): boolean
-	if part:GetAttribute("NoFade") == true then
+	if part:GetAttribute("NoFade") == true or Cfg.SkipNames[part.Name] then
 		return false -- a big shape you stand against (a hill) would vanish round you
 	end
 	local s = part.Size
@@ -52,7 +55,8 @@ local function wanted(part: BasePart): boolean
 	if big < Cfg.MinSize or big > Cfg.MaxSize then
 		return false
 	end
-	if part:GetAttribute("FadeNear") == true then
+	-- gather trees name their leaf blobs Crown, CrownL, CrownT ... (GatherModels)
+	if part:GetAttribute("FadeNear") == true or string.sub(part.Name, 1, 5) == "Crown" then
 		crown[part] = true
 	end
 	if part.CanQuery and part.CanCollide then
@@ -64,6 +68,10 @@ end
 local function add(object: Instance)
 	if not object:IsA("BasePart") or cellsOf[object] or not wanted(object) then
 		return
+	end
+	local gathering = workspace:FindFirstChild("Gathering")
+	if gathering and object:IsDescendantOf(gathering) then
+		gatherPiece[object] = true
 	end
 	-- every cell its flat bounding circle touches, so a long part is found from any of them
 	local p, r = object.Position, object.Size.Magnitude / 2
@@ -99,6 +107,7 @@ local function remove(object: Instance)
 	end
 	nearOnly[object] = nil
 	crown[object] = nil
+	gatherPiece[object] = nil
 	if faded[object] then
 		faded[object] = nil
 		object.LocalTransparencyModifier = 0 -- a streamed-out part comes back solid
@@ -220,11 +229,28 @@ function ViewFade.start()
 										and nearEye(
 											part,
 											eye,
-											if faded[part] then Cfg.NearCameraSolid * 1.3 else Cfg.NearCameraSolid
+											if faded[part] then Cfg.NearCameraSolid * 1.3 else Cfg.NearCameraSolid,
+											gatherPiece[part] -- gather rocks: any height (recheck 2)
 										)
 									then
 										now[part] = true
 									end
+									continue
+								end
+								-- A gather rock piece the Roblox camera can hit: Invisicam owns the camera-to-hero
+								-- line, we only add the beside-the-lens fade it never does (recheck 5.12).
+								if
+									invisicam
+									and part.CanQuery
+									and gatherPiece[part]
+									and part.Parent ~= nil
+									and part.Transparency < 0.9
+									-- any height: a rock top below a high lens still fills the view (recheck 2:
+									-- Crown, Ore, Vein3 at 4-4.8 studs stayed solid)
+									and nearEye(part, eye, Cfg.NearCameraSolid * (if faded[part] then 1.3 else 1), true)
+									and not blocks(part, eye, target)
+								then
+									now[part] = true
 									continue
 								end
 								if
@@ -237,8 +263,12 @@ function ViewFade.start()
 										or nearEye(
 											part,
 											eye,
-											(if crown[part] then Cfg.NearCameraCrown else Cfg.NearCamera)
-												* (if faded[part] then 1.3 else 1),
+											(
+												if crown[part]
+													then Cfg.NearCameraCrown
+													elseif gatherPiece[part] then Cfg.NearCameraSolid
+													else Cfg.NearCamera
+											) * (if faded[part] then 1.3 else 1),
 											crown[part]
 										)
 										or (knees ~= nil and solid(part) and blocks(part, eye, knees))

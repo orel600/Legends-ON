@@ -33,6 +33,7 @@ type Tracked = {
 	heal: { ParticleEmitter },
 	healPoints: { Attachment },
 	look: string?,
+	ground: string?, -- the last ground key under the feet: a zone Kind ("Frost") or a material name (Footsteps)
 	lastHealth: number?,
 	hurtAt: number?,
 	healUntil: number,
@@ -118,13 +119,16 @@ local function groundLook(t: Tracked): string?
 	local zone = WorldZones.zoneAt(at)
 	local kind = zone and (zone :: any).Kind
 	if type(kind) == "string" and Dust.Kinds[kind] then
+		t.ground = kind
 		return Dust.Kinds[kind]
 	end
 	rayParams.FilterDescendantsInstances = { t.character }
 	local hit = workspace:Raycast(at, Vector3.new(0, -(t.humanoid.HipHeight + t.root.Size.Y / 2 + 1.5), 0), rayParams)
 	if not hit then
+		t.ground = nil
 		return nil
 	end
+	t.ground = hit.Material.Name
 	return Dust.Materials[hit.Material.Name]
 end
 
@@ -386,6 +390,13 @@ local function tick()
 			updateHeal(t, now)
 		end
 	end
+end
+
+-- The ground under a tracked hero, as last probed while it ran (Footsteps): a zone Kind ("Frost",
+-- "Ember") or a material name ("Grass", "WoodPlanks"...). nil = not tracked / not probed / air.
+function MoveFx.groundOf(character: Model): string?
+	local t = tracked[character]
+	return if t then t.ground else nil
 end
 
 function MoveFx.start()

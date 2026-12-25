@@ -1,0 +1,113 @@
+{
+ "duration": 0.7,
+ "fade_out": 0.2,
+ "layers": [
+  {
+   "name": "cut",
+   "role": "attack",
+   "at": 0.01,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_sharp_06.wav",
+    "start": 0,
+    "channels": 1
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": 3
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "jitter": false
+  },
+  {
+   "name": "arc",
+   "role": "body",
+   "at": 0.02,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs582631.wav",
+    "start": 0.1,
+    "channels": 1,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 900
+    },
+    {
+     "op": "fade",
+     "in": 0.003,
+     "out": 0.45
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "shine",
+   "role": "tail",
+   "at": 0.04,
+   "gain_db": -10,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/acc_rune.mp3",
+    "start": 0,
+    "channels": 1,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 1500
+    },
+    {
+     "op": "fade",
+     "in": 0.003,
+     "out": 0.3
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ],
+ "name": "beam_zap",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 6,
+  "gain_db": 1.5,
+  "pitch_st": 1.2
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

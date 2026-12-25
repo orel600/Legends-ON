@@ -508,6 +508,18 @@ function CombatDebug.start()
 			end)
 		end)
 	end
+	-- Studio MCP / command bar: workspace:SetAttribute("Test_Dbg", "/dbg wfx special") runs that line for
+	-- every player, as if typed (cleared after use), for testers who cannot type in the chat.
+	workspace:GetAttributeChangedSignal("Test_Dbg"):Connect(function()
+		local text = workspace:GetAttribute("Test_Dbg")
+		if type(text) ~= "string" then
+			return
+		end
+		workspace:SetAttribute("Test_Dbg", nil)
+		for _, player in Players:GetPlayers() do
+			task.spawn(run, player, text)
+		end
+	end)
 	print(`[Debug] combat debug commands on ({Debug.CommandAlias})`)
 end
 

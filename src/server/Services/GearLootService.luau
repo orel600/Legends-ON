@@ -170,7 +170,7 @@ local function spawnDrop(at: Vector3, id: string, owner: Player)
 	host:SetAttribute("NoTilt", true) -- WildEliteFx: spin upright, no gem tilt
 	host.Parent = parent
 	-- a weapon with a real 3D model (GearConfig.Looks) drops as that model, else the code-built look
-	local model = (if item.Slot == "Weapon" and GearConfig.Looks[id] then GearModels.get(id) else nil)
+	local model = (if item.Slot == "Weapon" and GearConfig.lookFor(id) then GearModels.get(id) else nil)
 		or GearLootLooks.any(id, item)
 	if model then
 		local size = if item.Slot == "Ring" or item.Slot == "Amulet"

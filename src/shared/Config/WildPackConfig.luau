@@ -22,7 +22,9 @@ local WildPackConfig = {
 
 	-- Zora 2 (2.12, Nir's phone video): a pack of four "Common Thornfang" tags over the bars stacked
 	-- into an unreadable pile. Common members get no name tag (white bar only); leaders and Uncommon+ keep it.
-	TagCommon = false,
+	-- 5.12 go-live audit (npa-37): "Uncommon Thornfang" tags still piled up. Only these member tiers get a
+	-- tag now; every leader keeps its tag, so a pack reads as bars + one leader name.
+	TagMemberTiers = { Rare = true, Epic = true, Legendary = true } :: { [string]: boolean },
 	Leader = {
 		TierStep = 1, -- tiers above the pack's best member
 		MaxTier = "Legendary" :: TierId, -- a leader never becomes Boss

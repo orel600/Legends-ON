@@ -59,6 +59,15 @@ local WAVE_COUNT = #WaveConfig.Waves
 local STAGES = WaveConfig.Stages
 
 -- The stage (index into WaveConfig.Stages) wave n belongs to.
+-- A stage players can't enter yet (WaveConfig Stage.ComingSoon), with its player-facing line.
+local function comingSoon(stageIndex: number): string?
+	local stage = STAGES[stageIndex]
+	if stage and stage.ComingSoon then
+		return (string.gsub(WaveConfig.ComingSoonMessage, "{name}", stage.Name))
+	end
+	return nil
+end
+
 local function stageOf(n: number): number
 	for index, stage in STAGES do
 		if n >= stage.FirstWave and n <= stage.LastWave then
@@ -208,6 +217,10 @@ end
 -- always open. Later stages: at least MinPlayers, and everyone has cleared the stage before.
 -- Studio skips both (solo tests).
 local function stageBlock(stageIndex: number, onPad: { Player }): string?
+	local soon = comingSoon(stageIndex) -- checked first and in Studio too (Nir 5.12)
+	if soon then
+		return soon
+	end
 	if stageIndex <= 1 or RunService:IsStudio() then
 		return nil
 	end
@@ -718,6 +731,7 @@ local function waveCleared()
 		-- Straight on to the next stage when the party may enter it (Studio: always, for solo tests).
 		local nextStage = STAGES[stageIndex + 1]
 		local enough = nextStage ~= nil
+			and not nextStage.ComingSoon
 			and (#runPlayers() >= nextStage.MinPlayers or RunService:IsStudio() or BalanceService.soloAllowed())
 		if nextStage and enough and RunSettings.ContinueToNextStage then
 			print(`[Wave] {stage.Name} cleared; on to {nextStage.Name}`)
@@ -734,7 +748,10 @@ local function waveCleared()
 			stage = stageIndex,
 			name = stage.Name,
 			-- why the run did not go on (shown under the banner), nil when there is no next stage
-			nextLocked = if nextStage then `{nextStage.Name} needs at least {nextStage.MinPlayers} players` else nil,
+			nextLocked = if nextStage and nextStage.ComingSoon
+				then comingSoon(stageIndex + 1)
+				elseif nextStage then `{nextStage.Name} needs at least {nextStage.MinPlayers} players`
+				else nil,
 		})
 		publish()
 		return
@@ -1002,13 +1019,14 @@ local function buildStartPad(index: number)
 	pad.Anchored = true
 	pad.Size = RunSettings.StartPadSize
 	pad.Position = if index == 1 then RunSettings.StartPadPosition else stage.PadPosition
-	pad.Color = stage.PadColor
-	pad.Material = Enum.Material.Neon
+	pad.Color = if stage.ComingSoon then WaveConfig.ComingSoonPadColor else stage.PadColor
+	pad.Material = if stage.ComingSoon then Enum.Material.Slate else Enum.Material.Neon
 	local gui = Instance.new("BillboardGui")
 	-- Sized in studs (scale = studs on a BillboardGui) so far pads shrink instead of piling up on
 	-- a phone screen; hidden beyond 40 studs and behind walls. Pads stand 14+ studs apart.
 	gui.Size = UDim2.fromScale(10, 2)
-	gui.StudsOffset = Vector3.new(0, if index == 1 then RunSettings.StartPadLabelHeight else 4, 0)
+	-- go-live run 5.12 (ngl-18): at 4 studs the hero's body hid "Stage N: coming soon". Same height as pad 1.
+	gui.StudsOffset = Vector3.new(0, RunSettings.StartPadLabelHeight, 0)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 40
 	local label = Instance.new("TextLabel")
@@ -1017,8 +1035,12 @@ local function buildStartPad(index: number)
 	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.Text = if stage.MinPlayers > 1
+	label.Text = if stage.ComingSoon
+		then (string.gsub(WaveConfig.ComingSoonPadLabel, "{name}", stage.Name))
+		elseif
+			stage.MinPlayers > 1 and not BalanceService.soloAllowed()
 		then `{stage.Name}: stand here ({stage.MinPlayers}+ players)`
+		elseif stage.MinPlayers > 1 then `{stage.Name}: stand here (hard alone, better with friends)`
 		else `{stage.Name}: stand here`
 	label.Parent = gui
 	gui.Parent = pad
@@ -1066,6 +1088,22 @@ function WaveDirector.start()
 			end
 		end
 		pauseEndsAt = now() -- everyone is ready
+	end)
+	-- Bug hunt 6.12: a player who keeps losing wave 1 had no way out of the Retrying loop.
+	Remotes.onEvent("LeaveRunRequest", validateReady, function(player: Player)
+		if state == "Idle" or not participants[player] then
+			return
+		end
+		participants[player] = nil
+		ready[player] = nil
+		clearedHere[player] = nil
+		player:SetAttribute("InRun", nil)
+		task.spawn(function()
+			player:LoadCharacterAsync() -- back to the lobby spawn, like a run's end
+		end)
+		if #runPlayers() == 0 then
+			task.defer(finishRun) -- the last player left: clean up everything
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		ready[player] = nil

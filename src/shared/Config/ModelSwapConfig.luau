@@ -109,7 +109,14 @@ local ModelSwapConfig = {
 	-- not have it, the server loads Asset (InsertService, group-owned places only) once and keeps it there.
 	-- A body change needs a respawn (the visual is built at spawn); the maps, rim, set and VFX flip live.
 	BenchmarkRigs = {
-		Warrior = { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }, -- char_warrior_rig_benchA
+		-- Warrior AAA (12-10): the benchA body with the faces under the Stormforged armour removed
+		-- (WAR_Body_rig.fbx). Rollback: { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }
+		-- Correction pass v4 (12-10): back on the FULL benchA body (no holes; the trimmed body showed floating
+		-- shards between the plates), dressed by the WarriorUndersuit surface (HeroSurfaceConfig).
+		-- Rollback: { Name = "SwordFighterRigStormforged", Asset = 104873130011074 }
+		-- V6 (12-10): benchA body mirrored to one symmetric build, lower legs slimmed under the V6 boots; same
+		-- bones, weights and UVs (WAR6_Body_rig_v2.fbx). Rollback: { Name = "SwordFighterRigBenchA", Asset = 89193685781668 }
+		Warrior = { Name = "SwordFighterRigV6", Asset = 138662977755924 },
 	} :: { [string]: { Name: string, Asset: number } },
 	BenchmarkRigAttribute = "BenchmarkRig", -- on a visual built from a BenchmarkRigs template
 	RiggedModelNames = { -- the static name + "Rig" (ARI's renders, MAX 17.11)
@@ -123,10 +130,9 @@ local ModelSwapConfig = {
 	-- quality, so heroes looked like they floated: Nir 4.12). Discs in studs; transparency at the ground.
 	HeroShadow = {
 		Enabled = true,
-		CoreDiameter = 2.4,
-		CoreTransparency = 0.55, -- reads ~0.65 standing (fade by root height)
-		RimDiameter = 3.4,
-		RimTransparency = 0.82,
+		CoreDiameter = 2.4, -- the soft image is GroundShadowConfig.Soft.Scale times wider
+		Strength = 1, -- 0..1 of GroundShadowConfig.Soft.Transparency (fades with height above RootHeight)
+		RootHeight = 3, -- studs from the ground to the root standing (Asta 5.12: the blob faded ~26% at rest)
 		MaxDrop = 12, -- studs below the root: fades out over this (a jump), none beyond
 		MaxDistance = 150, -- studs from the camera
 	},
@@ -336,6 +342,21 @@ local ModelSwapConfig = {
 		W7 = Vector3.new(2.4, 2.75, 1.52),
 		W9 = Vector3.new(3.4, 1.4, 3.4),
 		W10 = Vector3.new(6, 5.5, 4.5),
+		-- Stage 2-3 own models (8.12, art/creatures/stage23): the body keeps its cousin's scale and the new pieces
+		-- (shields, horns, halos, barrels) overhang the hit box instead of shrinking the body.
+		W11 = Vector3.new(2.0, 2.18, 3.0),
+		W12 = Vector3.new(1.99, 2.2, 3.69),
+		W13 = Vector3.new(2.8, 3.67, 4.41),
+		W14 = Vector3.new(1.61, 3.0, 1.3),
+		W16 = Vector3.new(2.8, 4.07, 2.8),
+		W17 = Vector3.new(3.77, 3.4, 2.01),
+		W18 = Vector3.new(4.0, 2.32, 4.0),
+		W19 = Vector3.new(7.21, 7.85, 5.4),
+		W21 = Vector3.new(1.9, 2.4, 2.4),
+		W22 = Vector3.new(1.81, 2.33, 3.08),
+		W23 = Vector3.new(2.6, 2.75, 2.6),
+		W24 = Vector3.new(2.67, 2.6, 5.24),
+		W25 = Vector3.new(4.4, 3.1, 4.4),
 	} :: { [string]: Vector3 },
 
 	-- Stage 2 (Nir 24.11): a slot with no model of its own wears its stage 1 cousin's model, fitted to its

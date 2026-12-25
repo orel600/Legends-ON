@@ -16,6 +16,7 @@ local UiKit = require(script.Parent.UiKit)
 
 local ClientConfig = CombatConfig.Client
 local OwnLook = UiConfig.HealthBar -- your own bar: smooth fill, chip trail, colour by health left
+local OverheadLook = UiConfig.OverheadHealthBar -- monsters / NPCs / other players: the same chip drain
 local localPlayer = Players.LocalPlayer
 
 local HealthBars = {}
@@ -115,6 +116,16 @@ local function attachOverhead(instance: Instance)
 	billboard.LightInfluence = 0
 	local back, fill = makeBar(billboard)
 	back.Size = UDim2.new(1, 0, 0, ClientConfig.BarHeight)
+	-- Feel pass 5.12: the same delayed "chip" drain as your own bar. A hit snaps the fill down a
+	-- little smoothly, the light chip behind it waits, then slides after (top RPG health bars).
+	local chip = Instance.new("Frame")
+	chip.Name = "Chip"
+	chip.Size = fill.Size
+	chip.BackgroundColor3 = OverheadLook.ChipColor
+	chip.BorderSizePixel = 0
+	chip.ZIndex = fill.ZIndex
+	chip.Parent = back
+	fill.ZIndex += 1
 
 	-- ActionState under the bar, only the player-facing ones (ClientConfig.StateLabelText): Guarding, Stunned, Downed...
 	local stateLabel = Instance.new("TextLabel")
@@ -206,8 +217,39 @@ local function attachOverhead(instance: Instance)
 			holder.WorldPosition = anchor.Position
 		end
 	end
+	local lastRatio = (ratio(model))
+	fill.Size = UDim2.fromScale(lastRatio, 1)
+	chip.Size = fill.Size
+	local chipTween: Tween? = nil
 	local function update()
-		fill.Size = UDim2.fromScale((ratio(model)), 1)
+		local r = (ratio(model))
+		if r ~= lastRatio then
+			if chipTween then
+				chipTween:Cancel()
+				chipTween = nil
+			end
+			-- Only a bar someone can see tweens (dozens of camp monsters stay cheap on phones).
+			if billboard.Enabled and r < lastRatio then
+				TweenService
+					:Create(fill, TweenInfo.new(OverheadLook.FillTweenSeconds), { Size = UDim2.fromScale(r, 1) })
+					:Play()
+				local info = TweenInfo.new(
+					OverheadLook.ChipTweenSeconds,
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.In,
+					0,
+					false,
+					OverheadLook.ChipDelaySeconds
+				)
+				local tween = TweenService:Create(chip, info, { Size = UDim2.fromScale(r, 1) })
+				tween:Play()
+				chipTween = tween
+			else
+				fill.Size = UDim2.fromScale(r, 1)
+				chip.Size = fill.Size
+			end
+			lastRatio = r
+		end
 		local state = model:GetAttribute(CombatConfig.ActionStateAttribute)
 		stateLabel.Text = if type(state) == "string" then ClientConfig.StateLabelText[state] or "" else ""
 	end

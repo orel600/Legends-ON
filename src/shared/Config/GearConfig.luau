@@ -95,6 +95,10 @@ export type WornLook = {
 	Offset: Vector3?, -- extra nudge in the hero's frame after Fit
 	Emissive: number?,
 	GlowAt: Vector3?, -- a point light here (piece space, studs, after scaling), e.g. the ember eye
+	AvatarOffset: Vector3?, -- extra nudge only on the plain R15 avatar (no hero body)
+	-- per hero class (KitName): Scale (x this look's Size) and the piece's TOTAL offset from the rig bone in
+	-- the hero's frame (the slot Anchor is not added). A class missing here uses the slot Fit + Anchor.
+	ClassFits: { [string]: { Scale: number, Offset: Vector3, ScaleX: number?, ScaleZ: number? } }?, -- ScaleX / ScaleZ: extra width / depth only
 }
 
 export type Look = {
@@ -107,6 +111,7 @@ export type Look = {
 	EyeAt: number?, -- swords: a glowing point (the eye in the guard), share of the length from the pommel
 	EyeColor: Color3?, -- colour of that point (default: the item accent)
 	RackYawDegrees: number?, -- rack only: turn around the upright axis so the flat face meets the viewer
+	Raw: boolean?, -- an uploaded model whose PrimaryPart is not a pivot: always build it from its MeshPart
 }
 
 local C = Color3.fromRGB
@@ -626,19 +631,33 @@ local GearConfig = {
 		Default = {},
 		Tank = {
 			Helmet = { Scale = 1, Offset = V(0, 0.06, -0.03) },
-			Armor = { Scale = 1.2, Offset = V(0, -0.12, -0.04) },
-			Cape = { Scale = 1.25, Offset = V(0, -0.1, 0.15) },
+			Armor = { Scale = 0.9, Offset = V(0, -0.35, -0.1) }, -- 1.2 covered his head (Asta 3, 6.12)
+			Cape = { Scale = 1, Offset = V(0, -0.35, 0.25) },
 		},
 		-- No hero body (a place without ServerStorage.Models.Characters): the plain R15 avatar, its
 		-- Head / UpperTorso parts. Its head (1.2) is much bigger than the heroes' (0.75), the torso flat.
 		Avatar = {
-			Helmet = { Scale = 1.6, Offset = V(0, 0.12, -0.45) }, -- a demon mask over the face
-			Armor = { Scale = 1.45, Offset = V(0, 0, 0) },
-			Cape = { Scale = 1, Offset = V(0, 0, 0.2) }, -- clears the bigger chest's back
+			Helmet = { Scale = 1.6, Offset = V(0, -0.35, 0) }, -- phase 1 helmets sit on the big head (Asta 3, 6.12)
+			Armor = { Scale = 0.75, Offset = V(0, -0.5, 0.1) },
+			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
 		},
-		Archer = { Armor = { Scale = 0.9 }, Cape = { Scale = 0.95 } },
-		Assassin = { Armor = { Scale = 0.92 }, Cape = { Scale = 0.95 } },
-		Mage = { Armor = { Scale = 0.95 } },
+		-- Archer / Mage: measured with the phase 1 models (Asta 3, 6.12); the old 0.9 plate covered the face
+		Archer = {
+			Helmet = { Offset = V(0, -0.08, 0) }, -- the Crown sat high on the hair
+			Armor = { Scale = 0.7, Offset = V(0, -0.55, 0.05) },
+			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
+		},
+		-- same skeleton as the Archer (Asta 3, PR 280 check): the Archer fit verified live; helmet a bit
+		-- smaller so the Nasal does not hide the face
+		Assassin = {
+			Helmet = { Scale = 0.85 },
+			Armor = { Scale = 0.7, Offset = V(0, -0.55, 0.05) },
+			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
+		},
+		Mage = {
+			Armor = { Scale = 0.7, Offset = V(0, -0.55, 0.05) },
+			Cape = { Scale = 0.8, Offset = V(0, -0.3, -0.05) },
+		},
 	} :: { [string]: { [string]: Fit } },
 	-- The plain stand-in size per slot when no model is imported yet (and the size a model is scaled
 	-- to when it has no WornLooks entry): helmet width, chest width, cape height.
@@ -648,12 +667,121 @@ local GearConfig = {
 		CindermawHelm = { Size = 2.0, RotationDegrees = V(0, 180, 0) }, -- skull mask + horns
 		CindermawPlate = { Size = 3.4, RotationDegrees = V(0, 180, 0), GlowAt = V(0, 0.15, -0.75) }, -- the eye
 		CindermawCape = { Size = 3.1, RotationDegrees = V(0, 180, 0) },
+		-- Phase 1 (6.12, CreativeClaw hyper3d-lowpoly), tuned on the Warrior by Asta 3. Helmets face +Z
+		-- already (0,0,0) except Gnarlhorn; plates and capes need 180 like the Cindermaw set.
+		GnarlhornHelm = { Size = 2.4, RotationDegrees = V(0, 180, 0) },
+		GnarlhornPlate = { Size = 3.2, RotationDegrees = V(0, 180, 0), Offset = V(0, -0.15, -0.28) },
+		GnarlhornCape = { Size = 3.1, RotationDegrees = V(0, 180, 0), Offset = V(0, 0, 0.3) },
+		RimeclawHelm = { Size = 1.25, Offset = V(0, 0.22, 0.03), AvatarOffset = V(0, -0.35, 0) },
+		RimeclawPlate = { Size = 2.9, RotationDegrees = V(0, 180, 0), Offset = V(0, -0.1, -0.2) },
+		RimeclawCape = { Size = 3.1, RotationDegrees = V(0, 180, 0), Offset = V(0, 0, 0.3) },
+		WardenHelm = { Size = 1.5, Offset = V(0, 0.2, 0.05) },
+		WardenChest = { Size = 3.1, RotationDegrees = V(0, 180, 0), Offset = V(0, -0.15, -0.22) },
+		WardenCape = { Size = 3.1, RotationDegrees = V(0, 180, 0), Offset = V(0, 0, 0.3) },
+		-- the 6 base helmets (all 5 tiers of a base share one model, tinted by tier in code)
+		HelmetCap = { Size = 1.3, Offset = V(0, 0.15, 0) },
+		HelmetNasal = { Size = 1.3, Offset = V(0, 0.15, 0) },
+		HelmetHorned = { Size = 1.95, Offset = V(0, 0.2, 0.03) },
+		HelmetWinged = { Size = 2.3, Offset = V(0, 0.3, 0.05) },
+		HelmetCrown = { Size = 1.2, Offset = V(0, 0.42, 0) },
+		HelmetHood = { Size = 1.45, Offset = V(0, 0.22, 0.05) },
+		-- Phase 2 (6.12, Meshy t2 + n1, Itay's credits): 13 wearables. Upright, facing -Z as uploaded
+		-- (rotation 0). Size = the Warrior's studs across X (armor, amulet) or height (cape); the per-class
+		-- numbers are Asta 3's 6.12 fit check, see phase2Fits below.
+		ArmorChain = { Size = 2.8 },
+		ArmorPlate = { Size = 2.8 },
+		ArmorRobe = { Size = 2.6 },
+		ArmorScale = { Size = 2.58 },
+		ArmorVest = { Size = 2.32 },
+		CapeBanner = { Size = 4.2, Offset = V(0, -0.2, 0) }, -- its top touched the hair
+		CapeCloak = { Size = 4.2 },
+		CapeFeather = { Size = 4.2 },
+		CapeFur = { Size = 4.2 },
+		-- amulets read too small at 0.6-0.7: longest side 0.9 (Asta 3)
+		AmuletHeart = { Size = 0.68 },
+		AmuletMoon = { Size = 0.57 },
+		AmuletSun = { Size = 0.75 },
+		AmuletTooth = { Size = 0.33 },
 	} :: { [string]: WornLook },
+
+	-- Models uploaded to Roblox (group-owned, Asta 3, 6.12) that the server loads once at start into
+	-- ServerStorage.Models.<ModelsFolder>.<key> when the place does not have them (InsertService,
+	-- group-owned places only, like the benchmark rigs). Phase 2 (Meshy) adds swords, shields, armor, capes, amulets.
+	ModelLoadTimeout = 20, -- seconds the server waits for the uploaded models at start
+	ModelAssets = {
+		GnarlhornHelm = 122660293896489,
+		GnarlhornPlate = 91778656565287,
+		GnarlhornCape = 101533385388573,
+		RimeclawHelm = 100313973332042,
+		RimeclawPlate = 106864995915422,
+		RimeclawCape = 80403523976137,
+		WardenHelm = 136229993369212,
+		WardenChest = 139424980192826,
+		WardenCape = 139167136321502,
+		HelmetCap = 86985978872794,
+		HelmetNasal = 98957490493094,
+		HelmetHorned = 79223593231627,
+		HelmetWinged = 116359102466030,
+		HelmetCrown = 93988968527526,
+		HelmetHood = 105261614680757,
+		-- phase 2 (6.12, Meshy): 21 models, all approved
+		SwordEmber = 100075834719859,
+		SwordStorm = 112241321849073,
+		SwordVenom = 99025882858245,
+		ShieldHeater = 120107019075598,
+		ShieldKite = 81182129068326,
+		ShieldRound = 81434323278940,
+		ShieldSpiked = 106137773015509,
+		ShieldTower = 106704149129525,
+		ArmorChain = 81347306497024,
+		ArmorPlate = 73409750498490,
+		ArmorRobe = 85519162856608,
+		ArmorScale = 80854316206935,
+		ArmorVest = 88340907602511,
+		CapeBanner = 138319261130651,
+		CapeCloak = 113112105171394,
+		CapeFeather = 92367801260220,
+		CapeFur = 122868120845027,
+		AmuletHeart = 102516654849259,
+		AmuletMoon = 139781140818468,
+		AmuletSun = 109640063426125,
+		AmuletTooth = 80217183433102,
+	} :: { [string]: number },
+	-- Loot base -> the model key it wears (one model per base shape, all 5 tiers).
+	BaseModels = {
+		Cap = "HelmetCap",
+		Nasal = "HelmetNasal",
+		Horned = "HelmetHorned",
+		Winged = "HelmetWinged",
+		Crown = "HelmetCrown",
+		Hood = "HelmetHood",
+		Ember = "SwordEmber",
+		Storm = "SwordStorm",
+		Venom = "SwordVenom",
+		Crest = "ShieldHeater",
+		Kite = "ShieldKite",
+		Buckler = "ShieldRound",
+		Spiked = "ShieldSpiked",
+		Tower = "ShieldTower",
+		Chain = "ArmorChain",
+		Plate = "ArmorPlate",
+		Robe = "ArmorRobe",
+		Scale = "ArmorScale",
+		Vest = "ArmorVest",
+		Banner = "CapeBanner",
+		Cloak = "CapeCloak",
+		Feather = "CapeFeather",
+		Fur = "CapeFur",
+		HeartGem = "AmuletHeart",
+		Moon = "AmuletMoon",
+		Sun = "AmuletSun",
+		FangCharm = "AmuletTooth",
+	} :: { [string]: string },
 
 	-- The cape swings back as you move (client CapeSway): degrees.
 	Cape = {
 		RestTilt = 6, -- standing still, the cape leans this far out from the back
-		RunTilt = 38, -- extra at full run speed
+		RunTilt = 22, -- extra at full run speed (38 threw the stiff imported capes out like a board, Asta 3, 6.12)
 		RunSpeed = 16, -- studs/s that counts as full run
 		SwayDegrees = 2.5, -- gentle idle sway
 		SwaySpeed = 1.6,
@@ -664,7 +792,11 @@ local GearConfig = {
 	-- Nir 4.12 (live phone: a Mage in loot looked like floating blocks, no body): on a RIGGED hero body
 	-- only pieces with an imported model (Models.Gear.<id>) are worn; the code-built stand-ins and loot
 	-- looks are left off until those pieces get real models. false = wear the stand-ins again.
+	-- Also shields on the back, old chest plates and loot swords in hand (Asta 3, 5.12: a flat yellow
+	-- Legendary shield slab on every hero; a loot sword without a model keeps the class weapon).
 	HeroWearsImportedOnly = true,
+	WashTag = "GearTierWash", -- tag on every tier-wash Highlight (client TierWash keeps only the nearest few on)
+	WashBudget = { Owners = 4, MaxDistance = 90, Interval = 0.5 }, -- 4 heroes / items x up to 6 Highlights < 31
 	CapeTag = "GearCapeHinge", -- CollectionService tag on each cape's hinge weld (client sways it)
 
 	-- ===== Real 3D models (thread "Henry 3", 30.11) =====
@@ -709,9 +841,14 @@ local GearConfig = {
 	-- Rack models: the name label floats this many studs above the model's top.
 	LabelGap = 1.2,
 	-- Where the shield model sits on the back (from the torso centre; +Z = behind the hero).
-	ShieldBack = { Offset = Vector3.new(0.25, -0.1, 0.6), RollDegrees = 12 },
+	ShieldBack = { Offset = Vector3.new(0.1, 0.25, 0.6), RollDegrees = 12 },
 	-- with a cape on, the shield sits this much farther out, over the cape (thread "Gauche 5")
 	ShieldOverCape = 0.65,
+	-- thick capes (model key) push the Tank's back shield out more, or the cape swallows it (Asta 3, PR 281)
+	ShieldCapeExtra = { CapeFur = 0.65, CapeFeather = 0.6 } :: { [string]: number }, -- every class
+	-- the small-bodied classes' capes are shorter (3.2-3.4 vs 4.2): only a fraction of the extra (Mage measured)
+	ShieldCapeClassScale = { Mage = 0.15, Archer = 0.15, Assassin = 0.15 } :: { [string]: number },
+	ShieldTankCapeExtra = { CapeFur = 0.35, CapeFeather = 0.35 } :: { [string]: number }, -- Tank: added on top (its cape sits farther back)
 	-- Per item. Length = studs along the longest side (swords 3.8, Asta 29.11; shields 2.4).
 	-- GripShare = where the grip centre is, as a share of the length from the pommel (13-17%).
 	-- Flip = the import came in upside down; RotationDegrees = a turn around the upright axis only
@@ -752,6 +889,16 @@ local GearConfig = {
 		OakBuckler = { Length = 2.4, Out = 0.44, Emissive = 0.15 },
 		StoneWard = { Length = 2.4, Out = 0.24, Emissive = 0.25 },
 		StormAegis = { Length = 2.4, Out = 0.25, Emissive = 0.3 },
+		-- Phase 2 loot models, one per base shape (tier tint in GearModels). Swords: blade up as uploaded,
+		-- longest side 4.0 on the Warrior (Asta 3, 6.12). Shields hang on the back like the other shields.
+		SwordEmber = { Length = 4.0, GripShare = 0.14, Flip = false, Emissive = 0.3, Raw = true },
+		SwordStorm = { Length = 4.0, GripShare = 0.14, Flip = false, Emissive = 0.3, Raw = true },
+		SwordVenom = { Length = 4.0, GripShare = 0.14, Flip = false, Emissive = 0.3, Raw = true },
+		ShieldHeater = { Length = 2.4, Out = 0.45, Emissive = 0.15, Raw = true },
+		ShieldKite = { Length = 2.5, Out = 0.6, Emissive = 0.15, Raw = true },
+		ShieldRound = { Length = 2.2, Out = 0.45, Emissive = 0.15, Raw = true },
+		ShieldSpiked = { Length = 2.2, Out = 0.45, Emissive = 0.15, Raw = true },
+		ShieldTower = { Length = 2.8, Out = 0.45, Emissive = 0.15, Raw = true },
 	} :: { [string]: Look },
 
 	-- Skin auras: particles around the hero + a trail behind. Low rates for phones.
@@ -787,6 +934,100 @@ function GearConfig.levelFor(item: Item): number?
 	local need = item.MinLevel or GearConfig.MinLevelByRarity[item.Rarity] or 1
 	return if need > 1 then need else nil
 end
+
+-- The Models.Gear key of an item: its loot base's shared model, else its own id.
+function GearConfig.modelKey(id: string): string
+	local item = GearConfig.Items[id]
+	local base = if item then (item :: any).Base else nil
+	return (if base then GearConfig.BaseModels[base] else nil) or id
+end
+
+-- The held-item look of an item: its own entry, else its loot base's shared model entry.
+function GearConfig.lookFor(id: string): Look?
+	return GearConfig.Looks[id] or GearConfig.Looks[GearConfig.modelKey(id)]
+end
+
+-- Phase 2 per-class fits (Asta 3, 6.12, measured on the real rigs): offsets are TOTAL from the
+-- UpperTorso bone. Armor / amulet pivot = the piece's centre; a cape pivots at its top edge (the hinge),
+-- so its offset is the centre fit + half the cape's height. Scale is relative to the Warrior size.
+local function phase2Fits()
+	local armor = {
+		Warrior = { 1, V(0, 0.1, 0) },
+		Mage = { 2.6 / 2.8, V(0, 0.4, 0) },
+		Archer = { 2.2 / 2.8, V(0, 0.5, 0) },
+		Assassin = { 2.4 / 2.8, V(0, 0.2, 0) },
+		Tank = { 2.7 / 2.8, V(0, 0.15, 0) }, -- 2.9 was bulky, the shoulder pad showed (Asta 3, PR 281)
+	}
+	local capeCentre = {
+		Warrior = { 4.2, V(0, -0.8, 0.9) },
+		Mage = { 3.4, V(0, -0.2, 0.75) },
+		Archer = { 3.2, V(0, -0.2, 0.7) },
+		Assassin = { 3.2, V(0, -0.2, 0.6) },
+		Tank = { 4.4, V(0, -0.5, 0.95) },
+	}
+	local amulet = {
+		Warrior = V(0, 0.4, -0.9),
+		Mage = V(0, 0.75, -0.8),
+		Archer = V(0, 0.9, -0.62),
+		Assassin = V(0, 0.65, -0.72),
+		Tank = V(0, 0.8, -1.1),
+	}
+	local function fits(slot: { [string]: any }, build: (any) -> { Scale: number, Offset: Vector3 })
+		local out = {}
+		for kit, v in slot do
+			out[kit] = build(v)
+		end
+		return out
+	end
+	local armorFits = fits(armor, function(v)
+		return { Scale = v[1], Offset = v[2] }
+	end)
+	local function capeFit(wideTank: boolean, backTank: boolean)
+		return fits(capeCentre, function(v)
+			local fit: any = { Scale = v[1] / 4.2, Offset = v[2] + V(0, v[1] / 2, 0) }
+			if wideTank and v[1] == 4.4 then
+				fit.ScaleX = 1.5 -- the Tank's back is about 4 wide, the cape 2.7 (Asta 3, PR 281 check)
+			end
+			if backTank and v[1] == 4.4 then
+				fit.Offset += V(0, 0, 0.35) -- clears the Tank's own back rods (Fur / Feather only)
+			end
+			return fit
+		end)
+	end
+	local wideBack = capeFit(true, true)
+	local wide = capeFit(true, false)
+	local plain = capeFit(false, false)
+	local amuletFits = fits(amulet, function(v)
+		return { Scale = 1, Offset = v }
+	end)
+	for _, key in { "ArmorChain", "ArmorPlate", "ArmorRobe", "ArmorVest" } do
+		(GearConfig.WornLooks[key] :: any).ClassFits = armorFits
+	end
+	-- Scale armor is the bulkiest shell: on the slim Mage it read as a barrel (Nir, 6.12). Only the Mage
+	-- gets a smaller, narrower fit; the other classes keep the shared numbers. Starting guess, Asta tunes.
+	local scaleFits = table.clone(armorFits)
+	scaleFits.Mage = { Scale = 2.15 / 2.8, ScaleX = 0.9, ScaleZ = 0.8, Offset = V(0, 0.4, 0.15) }
+	-- Archer / Assassin shells are as deep as the Mage's was (Asta, PR 290): same depth cut, own width
+	-- depth / back shift tuned by Asta's recheck: Archer 0.8 / 0.1, Assassin 0.72 / 0.15
+	for kit, cut in { Archer = { 0.8, 0.1 }, Assassin = { 0.72, 0.15 } } do
+		local base = scaleFits[kit]
+		scaleFits[kit] = { Scale = base.Scale, ScaleZ = cut[1], Offset = base.Offset + V(0, 0, cut[2]) }
+	end
+	local scaleLook: any = GearConfig.WornLooks.ArmorScale
+	scaleLook.ClassFits = scaleFits
+	for _, key in { "CapeFeather", "CapeFur" } do
+		local look: any = GearConfig.WornLooks[key]
+		look.ClassFits = wideBack
+	end
+	local cloak: any = GearConfig.WornLooks.CapeCloak
+	cloak.ClassFits = wide
+	local banner: any = GearConfig.WornLooks.CapeBanner
+	banner.ClassFits = plain
+	for _, key in { "AmuletHeart", "AmuletMoon", "AmuletSun", "AmuletTooth" } do
+		(GearConfig.WornLooks[key] :: any).ClassFits = amuletFits
+	end
+end
+phase2Fits()
 
 -- the 170 loot items (thread "Gauche 5") join the crafted ones
 require(script.Parent.GearLootConfig).inject(GearConfig.Items :: any)

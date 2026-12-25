@@ -1,0 +1,13 @@
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_A_ColorMap.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_A_emit.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_A_metal.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_A_rough.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_B_ColorMap.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_B_emit.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_B_metal.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_B_rough.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_C_ColorMap.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_C_emit.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_C_metal.png  
+PASS 1024x1024 none           assets/char/warrior/armor_stormforged/textures/WAR_C_rough.png  
+{"PASS": 12, "WARN": 0, "FAIL": 0}

@@ -156,7 +156,8 @@ local AudioConfig = {
 		TreasureNear = { Ids = {}, Volume = 1.2, Custom = "lo_golden", CustomVolume = 1.2, Range = 40 },
 		-- KillJuice (Magna 7): YOUR wild kill. Pop = every kill, Big = Rare and up (elites / boss keep their own).
 		-- Our own kill files (Magna 7) once uploaded; until then Ids = our lo_crit / lo_rock_burst.
-		KillPop = { Ids = { 97210482521098 }, Volume = 0.55, Custom = "lo_kill_pop", CustomVolume = 0.45, Range = 90 },
+		-- lo_kill_pop measured ~6 dB over the killing hit (Asta 3, 5.12): -3 dB, still the loudest beat of a kill.
+		KillPop = { Ids = { 97210482521098 }, Volume = 0.55, Custom = "lo_kill_pop", CustomVolume = 0.32, Range = 90 },
 		KillBig = { Ids = { 124598123483910 }, Volume = 0.6, Custom = "lo_kill_big", CustomVolume = 0.6, Range = 120 },
 	} :: { [string]: Track },
 	-- Boss death = no file of its own (the generated one was distorted): slam + crack now, trophy after.

@@ -79,7 +79,8 @@ function CoinCounter.start()
 			shown.Value = value
 			amount.Text = UiKit.thousands(value)
 		else
-			local info = TweenInfo.new(Config.CountUpSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			local info =
+				TweenInfo.new(UiKit.countSeconds(value - last), Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 			TweenService:Create(shown, info, { Value = value }):Play()
 			if value > last then
 				floatGain(value - last)

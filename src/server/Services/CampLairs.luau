@@ -279,8 +279,17 @@ local function torch(ctx: Ctx, p: Vector3, night: Color3?)
 	local cf = CFrame.new(p)
 	cylinder(ctx.m, "TorchPost", 4, 0.4, cf * CFrame.new(0, 2, 0), P.WoodDark, M.Wood, opts(ctx, p, true))
 	cylinder(ctx.m, "TorchWrap", 0.5, 0.6, cf * CFrame.new(0, 3.9, 0), P.Leather, M.Fabric, LOW)
-	local head =
-		part(ctx.m, "TorchHead", Vector3.new(0.6, 0.7, 0.6), cf * CFrame.new(0, 4.45, 0), C3(120, 80, 50), M.Slate, LOW)
+	-- Bug hunt 6.12: a box head turned into a flat bright-yellow square at night. A tall egg (sphere
+	-- mesh) reads as a flame; deeper orange so Neon does not wash it out to yellow.
+	local head = part(
+		ctx.m,
+		"TorchHead",
+		Vector3.new(0.55, 0.95, 0.55),
+		cf * CFrame.new(0, 4.55, 0),
+		C3(90, 60, 40),
+		M.Slate,
+		{ decor = true, collide = false, shape = Enum.PartType.Ball }
+	)
 	nightGlow(head, night or Cfg.TorchNight)
 end
 

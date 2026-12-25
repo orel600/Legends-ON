@@ -1,0 +1,213 @@
+{
+ "name": "w-cry-windup",
+ "duration": 0.6,
+ "seed": 21,
+ "fade_out": 0.08,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -18,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "body: armour + cloth move",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/rpg_clothBelt2.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "highshelf",
+     "freq": 4500,
+     "db": -8
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "body: plate clank",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/impact_impactMetal_heavy_002.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 400
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "deep breath in (chest)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.02,
+   "gain_db": -10,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs494791.mp3",
+    "start": 0,
+    "dur": 1.1,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "trim",
+     "start": 0.1,
+     "dur": 0.5
+    },
+    {
+     "op": "fade",
+     "in": 0.1,
+     "out": 0.08
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "smoke puffs (air)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -14,
+   "source": {
+    "gen": "whoosh",
+    "dur": 0.45,
+    "f_start": 700,
+    "f_end": 250,
+    "peak": 0.25
+   },
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 2400
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.2
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ]
+  },
+  {
+   "name": "power gathers",
+   "role": "body",
+   "bus": "magic",
+   "at": 0.0,
+   "gain_db": -16,
+   "source": {
+    "gen": "sample",
+    "path": "owner-charge/charge_rumble_01.wav",
+    "start": 0,
+    "dur": 1.6,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 150
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.5
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.3
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}

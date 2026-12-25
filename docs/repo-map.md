@@ -16,6 +16,7 @@ One line per area: where it lives and who owns it. MAX keeps this true after eve
 | `tests/`, `tools/`, `docs/qa/` | Test and audit scripts, QA reports | QUINN |
 | `docs/project-state.md`, `roadmap.md`, `docs/repo-map.md` | Team memory, plan, this map | MAX |
 | `CLAUDE.md`, `.claude/team/`, `team.ps1` | Team instructions and launcher | MAX |
+| `docs/production/nova/` | NOVA Master Rules V3.1 + policies 04-13 (canonical; sync procedure in its README) | MAX |
 | `rokit.toml`, `stylua.toml`, `selene.toml`, `.vscode/` | Toolchain and editor config | MAX (change only with Orel's yes) |
 
 ## System map (code relationships + the decision behind each)

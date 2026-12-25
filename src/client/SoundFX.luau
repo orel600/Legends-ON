@@ -19,6 +19,7 @@ local AssassinFX = require(script.Parent.VFX.AssassinFX)
 local ArcherFX = require(script.Parent.VFX.ArcherFX)
 local MageFX = require(script.Parent.VFX.MageFX)
 local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
+local ZoneMonsterConfig = require(ReplicatedStorage.Shared.Config.ZoneMonsterConfig)
 
 local SoundFX = {}
 
@@ -204,7 +205,7 @@ local function play(event: string, at: BasePart | Vector3)
 	end
 	sound.Ended:Once(finish)
 	local length = math.max(sound.TimeLength / sound.PlaybackSpeed, 0)
-	local maxDuration = maxDurations[event]
+	local maxDuration = maxDurations[event] or def.MaxDuration -- (variant-only events: no template set it)
 	if maxDuration and (length == 0 or length > maxDuration) then
 		-- Too long: fade out and stop at MaxDuration.
 		local fade = def.FadeOut or 0.25
@@ -352,10 +353,56 @@ local function onHit(position: Vector3, actionId: string?, lingering: boolean)
 	play("HitConfirm", position)
 end
 
+-- The hit monster's pain voice, the third layer of a hit (SoundConfig.MonsterVoice). Players, NPCs
+-- and anything without a "Creature" attribute stay quiet.
+local voiceLast: { [Model]: number } = {}
+local function monsterVoice(target: Model, lingering: boolean)
+	if lingering then
+		return
+	end
+	local typeId = target:GetAttribute("Creature")
+	if type(typeId) ~= "string" then
+		return
+	end
+	local rules = SoundConfig.MonsterVoice
+	if rules.Silent[typeId] then
+		return
+	end
+	local look = target:GetAttribute(ZoneMonsterConfig.MonsterAttribute)
+	local event = (if type(look) == "string" then rules.ByLook[look] else nil) or rules.ByType[typeId] or rules.Default
+	local now = os.clock()
+	local last = voiceLast[target]
+	if last and now - last < rules.PerMonsterCooldown then
+		return
+	end
+	if last and now - last < rules.QuietReset and math.random() > rules.Chance then
+		return
+	end
+	local root = rootOf(target)
+	if not root then
+		return
+	end
+	if not last then
+		target.Destroying:Once(function()
+			voiceLast[target] = nil
+		end)
+	end
+	voiceLast[target] = now
+	play(event, root)
+end
+
 function SoundFX.start()
 	group = Instance.new("SoundGroup")
 	group.Name = "CombatSFX"
 	group.Volume = SoundConfig.MasterVolume
+	local squeeze = SoundConfig.Compressor
+	local compressor = Instance.new("CompressorSoundEffect")
+	compressor.Threshold = squeeze.Threshold
+	compressor.Ratio = squeeze.Ratio
+	compressor.Attack = squeeze.Attack
+	compressor.Release = squeeze.Release
+	compressor.GainMakeup = squeeze.GainMakeup
+	compressor.Parent = group
 	group.Parent = SoundService
 	for event in SoundConfig.Events do
 		task.spawn(resolve, event)
@@ -374,6 +421,14 @@ function SoundFX.start()
 			onProjectileEnd(payload)
 		elseif kind == "Hit" then
 			local target = payload.target
+			if typeof(target) == "Instance" and target:IsA("Model") then
+				-- The voice layers on top of WHOEVER plays the impact (class FX or the rules below).
+				local model = target :: Model
+				local lingering = payload.lingering == true
+				HeroPose.atImpact(payload, function()
+					monsterVoice(model, lingering)
+				end)
+			end
 			if
 				WarriorFX.ownsHit(payload)
 				or TankFX.ownsHit(payload)

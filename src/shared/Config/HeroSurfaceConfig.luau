@@ -31,8 +31,14 @@ local HeroSurfaceConfig = {
 		-- Body v3 (art/benchmark-a-warrior @ e98b48a, eyes + emissive v3; LegendsOn uploads 12-05). These
 		-- maps fit the re-unwrapped benchA body only (char_warrior_rig_benchA), never the old rig's UVs.
 		Warrior = {
-			Rig = "SwordFighterRigBenchA",
-			Template = "WarriorBenchA",
+			-- Warrior AAA (12-10): the Stormforged trimmed body keeps the benchA UVs (hidden faces removed only);
+			-- rollback = "SwordFighterRigBenchA"
+			-- Correction pass v4 (12-10): the full benchA body in a dark quilted gambeson (the old texture had the
+			-- previous armour painted on it). Rollback: Rig "SwordFighterRigStormforged", Template "WarriorBenchA".
+			-- V6 (12-10): black cloth / leather gloves / dark hair, face kept (WAR6_Body_ColorMap), no helmet.
+			-- Rollback: Rig "SwordFighterRigBenchA", Template "WarriorUndersuit5".
+			Rig = "SwordFighterRigV6",
+			Template = "WarriorUndersuit6",
 			ColorMap = "122435652542449",
 			RoughnessMap = "82505186929396",
 			MetalnessMap = "102729789231404",

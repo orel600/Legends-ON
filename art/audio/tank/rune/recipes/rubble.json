@@ -1,0 +1,117 @@
+{
+ "duration": 1.4,
+ "fade_out": 0.35,
+ "layers": [
+  {
+   "name": "break",
+   "role": "attack",
+   "at": 0.01,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs691985.wav",
+    "start": 0,
+    "channels": 1,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -3
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "jitter": false
+  },
+  {
+   "name": "fall",
+   "role": "tail",
+   "at": 0.3,
+   "gain_db": -5,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs569745.wav",
+    "start": 1.45,
+    "channels": 1,
+    "dur": 1.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.4
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "thud",
+   "role": "sub",
+   "at": 0.02,
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs385938.wav",
+    "start": 0.1,
+    "channels": 1,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -5
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "bus": "sub"
+  }
+ ],
+ "name": "rubble",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 6,
+  "gain_db": 1.5,
+  "pitch_st": 1.2
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

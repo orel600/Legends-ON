@@ -23,9 +23,13 @@ local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
 local CharacterAnimator = require(script.Parent.CharacterAnimator)
 local HeroPose = require(script.Parent.HeroPose)
+local HitStopTargets = require(script.Parent.HitStopTargets)
 local StormrendFX = require(script.Parent.StormrendFX)
 local Settings = require(script.Parent.Settings) -- Gauche: the player can turn shake off
 local CameraNudge = require(script.Parent.CameraNudge)
+local WarriorFX = require(script.Parent.VFX.WarriorFX)
+local WarriorCamera = require(script.Parent.VFX.WarriorCamera)
+local WarriorFXConfig = require(ReplicatedStorage.Shared.Config.WarriorFXConfig)
 
 local Shake = CameraConfig.CameraShake
 local HitStop = CameraConfig.HitStop
@@ -104,7 +108,7 @@ local function myRoot(): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
-local feelHit: (Model, string) -> ()
+local feelHit: (Model, string, Model?) -> ()
 
 -- Asta's fresh run 3.12: at the Icehowl Pack normal hits did 2-3 damage to the armored Rimeclaws and
 -- the one-time "Armored!" hint (1.8 s) was cut off by the camp name. Every hit armor cuts now says so
@@ -167,13 +171,56 @@ local function onHit(payload: { [string]: any })
 		showArmor(target)
 	end
 	lastOwnHit = os.clock()
+	local hitModel: Model? = if typeof(target) == "Instance"
+			and target:IsA("Model")
+			and Players:GetPlayerFromCharacter(target) == nil
+		then target
+		else nil
 	HeroPose.atImpact(payload, function()
-		feelHit(character, actionId)
+		feelHit(character, actionId, hitModel)
 	end)
 end
 
 -- The tap / micro pause (light) or shake + hit-stop (heavy), at the blade's impact moment.
-feelHit = function(character: Model, actionId: string)
+-- Warrior AAA Phase 6 (pick 9A): the Warrior's finisher and abilities. Only these get a hit-stop; his combo hits
+-- get only WarriorCamera's small directional kick (WarriorFX plays it with the impact).
+local function warriorHeavy(actionId: string): boolean
+	if
+		string.match(actionId, "^ClassWarrior") ~= nil
+		or actionId == "WarriorSpecial"
+		or actionId == "WarriorCharge"
+	then
+		return true
+	end
+	local action = Actions.get(actionId)
+	return action ~= nil and string.match(actionId, "^WarriorCombo%d+$") ~= nil and action.ComboNext == nil
+end
+
+local function heavyStop(character: Model, target: Model?)
+	if HitStop.Enabled then
+		StormrendFX.hitStop(character, HitStop.Seconds)
+		CharacterAnimator.hitStop(character, HitStop.Seconds)
+		HeroPose.hitStop(character, HitStop.Seconds)
+		if target then
+			HitStopTargets.freeze(target, HitStop.Seconds)
+		end
+	end
+end
+
+feelHit = function(character: Model, actionId: string, target: Model?)
+	if WarriorFXConfig.Kicks ~= false and WarriorFX.owns(character, actionId) then
+		local heavy = warriorHeavy(actionId)
+		if heavy then
+			heavyStop(character, target) -- client-only track pause: the server's timing is untouched
+		end
+		local at = if target then target:GetPivot().Position else nil
+		if at then
+			-- 9A: a small knock on a combo hit; strong on the finisher and abilities, strongest on Skyfall
+			local strength = if actionId == "ClassWarriorSkyfall" then 1.3 elseif heavy then 1 else 0.35
+			WarriorCamera.kick(at, character:GetPivot().Position, strength, heavy, 60)
+		end
+		return -- no noise shake: WarriorCamera's kicks own the Warrior's camera
+	end
 	if not isHeavy(actionId) then
 		-- Gauche 3: every hit you land gets a small tap + micro pause, so you FEEL it connect.
 		if Shake.LightOnEveryHit then
@@ -185,6 +232,9 @@ feelHit = function(character: Model, actionId: string)
 			StormrendFX.hitStop(character, HitStop.LightSeconds)
 			CharacterAnimator.hitStop(character, HitStop.LightSeconds)
 			HeroPose.hitStop(character, HitStop.LightSeconds)
+			if target then
+				HitStopTargets.freeze(target, HitStop.LightSeconds)
+			end
 		end
 		return
 	end
@@ -193,6 +243,9 @@ feelHit = function(character: Model, actionId: string)
 		StormrendFX.hitStop(character, HitStop.Seconds)
 		CharacterAnimator.hitStop(character, HitStop.Seconds) -- the attack clip, when one plays
 		HeroPose.hitStop(character, HitStop.Seconds) -- the code swing, when no clip plays
+		if target then
+			HitStopTargets.freeze(target, HitStop.Seconds) -- the monster holds with you (Nir 5.12)
+		end
 	end
 end
 

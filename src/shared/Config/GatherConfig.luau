@@ -47,6 +47,10 @@ local GatherConfig = {
 	Seed = 7, -- same layout every server
 	WindupSeconds = 0.28, -- the swing is raised this long before it strikes (clients draw it)
 	IdleWait = 0.25, -- seconds between looks for something to gather
+	-- New-player audit 5.12 (Asta, phone): on long walks the hero stopped to chop or mine every tree,
+	-- rock and crystal it brushed. Gathering starts only once you (almost) stand still: faster than
+	-- this (studs/s, flat) means you are walking past. Walk speed is ~16.
+	MaxGatherSpeed = 3,
 	RegrowRetry = 1, -- a player standing in the way delays the regrow this long
 	RegrowNudgeSeconds = 4, -- after waiting this long, players in the way are stepped out of it
 	NudgeGap = 3, -- studs beyond the node's edge they are put

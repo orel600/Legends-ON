@@ -2,7 +2,9 @@
 -- The shape of saved player data and how old saves are upgraded.
 -- v2 (character select): LastClass ("" = none yet) and UnlockedClasses (all five in v1).
 -- v3 (rewards): Coins, forge levels, clears and best times (seconds, 0 = none yet), Perks, Quests.
--- When a field CHANGES MEANING: bump VERSION, add migrations[old] that turns version old into old + 1.
+-- When a field CHANGES MEANING or is RENAMED: bump VERSION, add migrations[old] that turns version old
+-- into old + 1 (for a rename: copy the old key to the new one, then clear the old key). Never just
+-- rename a key in the template: every existing save would start that field from zero.
 -- ADDING a TOP-LEVEL field needs no bump and must not get one: migrate() fills every top-level
 -- template key a save is missing (see the loop at the end). That loop does NOT go deeper, so a new
 -- field INSIDE one of these records never reaches an existing save - the service that owns the
@@ -125,6 +127,51 @@ local migrations: { [number]: (Data) -> Data } = {
 		return data
 	end,
 }
+
+-- Repairs, in place, values a DataStore cannot keep or that would poison the save for good:
+-- NaN / infinite numbers become 0 (a NaN coin count never compares, so it could never be spent or
+-- fixed), and values of other kinds (Instances, Vector3s, functions...) or keys that are neither
+-- strings nor numbers are dropped - one of those makes EVERY later save of the player fail.
+-- Returns a list of what it changed ("Coins: NaN -> 0"), empty when the data was already clean.
+local MAX_DEPTH = 20 -- deeper than any real record; stops a table that contains itself
+
+local function sanitizeTable(t: { [any]: any }, path: string, depth: number, fixes: { string })
+	for key, value in t do
+		local keyType = type(key)
+		local here = if path == "" then tostring(key) else `{path}.{tostring(key)}`
+		if keyType ~= "string" and keyType ~= "number" then
+			t[key] = nil
+			table.insert(fixes, `{here}: key of type {keyType} dropped`)
+		elseif keyType == "number" and (key ~= key or key == math.huge or key == -math.huge) then
+			t[key] = nil
+			table.insert(fixes, `{here}: bad number key dropped`)
+		else
+			local valueType = typeof(value)
+			if valueType == "number" then
+				if value ~= value or value == math.huge or value == -math.huge then
+					t[key] = 0
+					table.insert(fixes, `{here}: {tostring(value)} -> 0`)
+				end
+			elseif valueType == "table" then
+				if depth >= MAX_DEPTH then
+					t[key] = nil
+					table.insert(fixes, `{here}: nested too deep, dropped`)
+				else
+					sanitizeTable(value, here, depth + 1, fixes)
+				end
+			elseif valueType ~= "string" and valueType ~= "boolean" then
+				t[key] = nil
+				table.insert(fixes, `{here}: value of type {valueType} dropped`)
+			end
+		end
+	end
+end
+
+function PlayerDataSchema.sanitize(data: Data): { string }
+	local fixes: { string } = {}
+	sanitizeTable(data, "", 0, fixes)
+	return fixes
+end
 
 -- Brings saved data up to VERSION and fills any top-level fields the save is missing.
 -- Returns nil and a reason if the data cannot be upgraded.

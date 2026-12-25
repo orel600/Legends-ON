@@ -135,9 +135,13 @@ local friends: { [string]: boolean } = {}
 local nextUserId = 100
 
 -- Adds a fake player to the server. Fires PlayerAdded.
-function Harness.addPlayer(name: string)
+-- userId: optional, to join again as the same account (a rejoin).
+function Harness.addPlayer(name: string, userId: number?)
 	nextUserId += 1
-	local player = Harness.instance("Player", { Name = name, DisplayName = name, UserId = nextUserId })
+	local player = Harness.instance("Player", { Name = name, DisplayName = name, UserId = userId or nextUserId })
+	function player:Kick(message: string?)
+		rawget(self, "_props").Kicked = message or ""
+	end
 	function player:IsFriendsWith(userId: number): boolean
 		return friends[`{self.UserId}:{userId}`] == true or friends[`{userId}:{self.UserId}`] == true
 	end
@@ -219,7 +223,14 @@ local services = {
 }
 Harness.services = services
 
+local closeHandlers = {}
+Harness.closeHandlers = closeHandlers -- game:BindToClose callbacks, so a spec can "shut the server down"
 local game = {
+	JobId = "harness-job",
+	PlaceId = 0,
+	BindToClose = function(_, fn)
+		table.insert(closeHandlers, fn)
+	end,
 	GetService = function(_, name: string)
 		local service = services[name]
 		if not service then
@@ -315,6 +326,7 @@ function Harness.reset()
 	table.clear(playerList)
 	table.clear(friends)
 	table.clear(rawget(ReplicatedStorage, "_attrs"))
+	table.clear(closeHandlers)
 	studio = false
 end
 

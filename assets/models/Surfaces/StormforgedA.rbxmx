@@ -1,0 +1,25 @@
+<roblox version="4">
+  <Item class="SurfaceAppearance" referent="0">
+    <Properties>
+      <string name="Name">StormforgedA</string>
+      <Content name="ColorMapContent">
+        <uri>rbxassetid://100216191430412</uri>
+      </Content>
+      <Content name="MetalnessMap">
+        <uri>rbxassetid://125228633214167</uri>
+      </Content>
+      <Content name="RoughnessMap">
+        <uri>rbxassetid://92011134223402</uri>
+      </Content>
+      <Content name="EmissiveMaskContent">
+        <uri>rbxassetid://125435450005737</uri>
+      </Content>
+      <float name="EmissiveStrength">3</float>
+      <Color3 name="EmissiveTint">
+        <R>1</R>
+        <G>1</G>
+        <B>1</B>
+      </Color3>
+    </Properties>
+  </Item>
+</roblox>

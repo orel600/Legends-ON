@@ -50,6 +50,8 @@ local NetworkConfig = {
 		StartOverState = { Kind = "Event", MaxRequests = 0, WindowSeconds = 1 } :: RemoteSpec,
 		-- Client -> server: "I'm ready" during the pause between waves (no arguments).
 		ReadyRequest = { Kind = "Event", MaxRequests = 2, WindowSeconds = 1 } :: RemoteSpec,
+		-- Client -> server: "take me out of the arena run" (no arguments). Bug hunt 6.12: a kid had no way out of the Retrying loop.
+		LeaveRunRequest = { Kind = "Event", MaxRequests = 1, WindowSeconds = 2 } :: RemoteSpec,
 		-- Client -> server: party ("Invite"/"Accept"/"Decline"/"Kick", userId) | ("Leave") | ("Sync").
 		PartyRequest = { Kind = "Event", MaxRequests = 4, WindowSeconds = 1 } :: RemoteSpec,
 		-- Server -> one client: their party and pending invites (PartyService).

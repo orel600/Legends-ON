@@ -1,0 +1,93 @@
+{
+ "duration": 0.8,
+ "fade_out": 0.25,
+ "layers": [
+  {
+   "name": "push",
+   "role": "attack",
+   "at": 0.01,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/originals/fs714257.wav",
+    "start": 0,
+    "channels": 1
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -4
+    },
+    {
+     "op": "fade",
+     "in": 0.002,
+     "out": 0.2
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "jitter": false
+  },
+  {
+   "name": "air",
+   "role": "tail",
+   "at": 0.03,
+   "gain_db": -9,
+   "source": {
+    "gen": "whoosh",
+    "dur": 0.6,
+    "f_start": 2400,
+    "f_end": 700,
+    "peak": 0.15
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.004,
+     "out": 0.3
+    },
+    {
+     "op": "widen",
+     "amount": 0.7,
+     "min_hz": 500,
+     "ms": 12
+    }
+   ]
+  }
+ ],
+ "name": "shock_ring",
+ "seed": 2,
+ "beats": [],
+ "variation": {
+  "time_ms": 6,
+  "gain_db": 1.5,
+  "pitch_st": 1.2
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

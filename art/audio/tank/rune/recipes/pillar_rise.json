@@ -1,0 +1,97 @@
+{
+ "duration": 1.0,
+ "fade_out": 0.3,
+ "beats": [],
+ "layers": [
+  {
+   "name": "surge",
+   "role": "body",
+   "recording_kind": "real",
+   "at": 0.22,
+   "anchor": "peak",
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "owner-charge/charge_surge_01.wav",
+    "start": 1.6,
+    "channels": 1,
+    "dur": 0.75
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": 5
+    },
+    {
+     "op": "fade",
+     "in": 0.05,
+     "out": 0.35
+    }
+   ]
+  },
+  {
+   "name": "burst",
+   "role": "tail",
+   "recording_kind": "real",
+   "at": 0.2,
+   "anchor": "onset",
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "owner-charge/charge_burst_01.wav",
+    "start": 0,
+    "channels": 1,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": 7
+    },
+    {
+     "op": "highpass",
+     "freq": 400
+    },
+    {
+     "op": "fade",
+     "in": 0.003,
+     "out": 0.4
+    }
+   ]
+  }
+ ],
+ "name": "pillar_rise",
+ "seed": 1,
+ "variation": {
+  "time_ms": 8,
+  "gain_db": 1.5,
+  "pitch_st": 1.5
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

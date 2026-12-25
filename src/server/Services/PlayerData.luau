@@ -5,6 +5,7 @@
 -- Other systems read and change data only on the server: PlayerData.get(player).
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -71,9 +72,31 @@ local function updateRecord(key: string, transform: (old: Record?) -> Record?)
 		return
 	end
 	assert(store, "DataStore not available")
-	store:UpdateAsync(key, function(old: any): any
-		return transform(old)
+	-- The player's UserId goes on every write, so a Roblox "right to erasure" request can find the key.
+	local userId = tonumber(string.sub(key, #Config.KeyPrefix + 1))
+	local userIds = if userId then { userId } else nil
+	store:UpdateAsync(key, function(old: any): (any, any)
+		local new = transform(old)
+		if new == nil then
+			return nil, nil
+		end
+		return new, userIds
 	end)
+end
+
+-- Fixes values that would make every save fail (PlayerDataSchema.sanitize) and warns when the
+-- record nears the DataStore's 4 MB limit. Runs before each write; never blocks the save itself.
+local function checkBeforeSave(profile: Profile)
+	local fixes = Schema.sanitize(profile.data)
+	if #fixes > 0 then
+		warn(`PlayerData: repaired {profile.key} before saving: {table.concat(fixes, "; ")}`)
+	end
+	local ok, encoded = pcall(HttpService.JSONEncode, HttpService, profile.data)
+	if not ok then
+		warn(`PlayerData: {profile.key} may not save: {encoded}`)
+	elseif #encoded > Config.WarnBytes then
+		warn(`PlayerData: {profile.key} is {#encoded} bytes, close to the 4 MB DataStore limit`)
+	end
 end
 
 local function heldByOtherServer(lock: Lock?): boolean
@@ -143,6 +166,10 @@ local function saveProfileInner(profile: Profile, release: boolean): ...any
 		return
 	end
 	profile.saving = true
+	local checked, checkErr = pcall(checkBeforeSave, profile)
+	if not checked then
+		warn(`PlayerData: pre-save check failed for {profile.key}: {checkErr}`)
+	end
 	local lostLock = false
 	local ok = withRetries(`save {profile.key}`, function()
 		lostLock = false

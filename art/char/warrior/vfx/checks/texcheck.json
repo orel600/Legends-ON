@@ -1,0 +1,122 @@
+[
+ {
+  "file": "art/char/warrior/vfx/tex\\w_beam_gold.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 487,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_beam_red.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 496,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_beam_white.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 476,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_core_rim_red.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 512,
+  "mode": "RGBA",
+  "bytes": 74454,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_crack_red.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 314337,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_hexsigil_cyan.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 626674,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_ring_red.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 169684,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_ring_white.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 91539,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_shard.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 74780,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_slash.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 82771,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_star.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 1024,
+  "height": 1024,
+  "mode": "RGBA",
+  "bytes": 65854,
+  "alpha": "real"
+ },
+ {
+  "file": "art/char/warrior/vfx/tex\\w_trail_red.png",
+  "status": "PASS",
+  "notes": [],
+  "width": 512,
+  "height": 128,
+  "mode": "RGBA",
+  "bytes": 874,
+  "alpha": "real"
+ }
+]

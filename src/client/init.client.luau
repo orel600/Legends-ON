@@ -18,6 +18,7 @@ local ForgePrompt = require(script.ForgePrompt)
 local PlayerLight = require(script.PlayerLight)
 local CharacterNightFill = require(script.CharacterNightFill)
 local GroundShadows = require(script.GroundShadows)
+local ContactShadows = require(script.ContactShadows)
 local CharacterAnimator = require(script.CharacterAnimator)
 local RigGripFollow = require(script.RigGripFollow)
 local HeroShadow = require(script.HeroShadow)
@@ -72,6 +73,7 @@ local GatherBag = require(script.GatherBag)
 local GatherJuice = require(script.GatherJuice)
 local GearPrompt = require(script.GearPrompt)
 local CapeSway = require(script.CapeSway)
+local TierWash = require(script.TierWash)
 local PostGlow = require(script.PostGlow)
 local CharacterOutline = require(script.CharacterOutline)
 local AmbientMotion = require(script.AmbientMotion)
@@ -107,6 +109,7 @@ local StartOver = require(script.StartOver)
 local StatsPanel = require(script.StatsPanel)
 local WorldMap = require(script.WorldMap)
 local MoveFx = require(script.MoveFx)
+local Footsteps = require(script.Footsteps)
 local ButtonFeel = require(script.ButtonFeel)
 
 -- Camera needs nothing from the server, so it starts first.
@@ -129,6 +132,7 @@ startModule("HeroRim", HeroRim.start) -- rim lights on the local hero, per class
 startModule("PlayerLight", PlayerLight.start)
 startModule("CharacterNightFill", CharacterNightFill.start)
 startModule("GroundShadows", GroundShadows.start) -- blob shadows under monsters, NPCs, pets, loot
+startModule("ContactShadows", ContactShadows.start) -- dark bases under trees, rocks, walls, houses (5.12)
 startModule("CharacterAnimator", CharacterAnimator.start)
 startModule("RigGripFollow", RigGripFollow.start)
 startModule("HeroShadow", HeroShadow.start) -- a blob shadow under hero bodies
@@ -226,12 +230,14 @@ startModule("BossFightFx", BossFightFx.start) -- Magna 8: boss / leader intros, 
 startModule("StatsPanel", StatsPanel.start) -- hero stat points screen (opened from the XP bar / Menu)
 startModule("XpBar", XpBar.start) -- hero level, XP bar, level-up popup + burst
 startModule("MoveFx", MoveFx.start) -- run dust by ground, heal sparkles, spawn light (Nir 3.12)
+startModule("Footsteps", Footsteps.start) -- steps by ground (feel pass 5.12)
 startModule("GearPrompt", GearPrompt.start) -- Armory prompts show your own costs / equipped state
 startModule("DailyCard", DailyCard.start) -- daily login streak reward card (after the tutorial is done)
 startModule("LegendsBook", LegendsBook.start) -- the Legends Book: creatures, places, gear, trophies and their titles
 startModule("GearBag", GearBag.start) -- the gear bag: everything you found, tap to wear (thread "Gauche 5")
 startModule("WorldMap", WorldMap.start) -- the full world map: Menu > Map, the Map button / M, or tap the compass
 startModule("CapeSway", CapeSway.start) -- legend-set capes lean back as heroes run (thread "Luck 5")
+startModule("TierWash", TierWash.start) -- keeps the tier-wash Highlights of the nearest few heroes on (31 Highlight limit)
 startModule("PostGlow", PostGlow.start) -- polish pass: bloom + sun rays per zone, day and night
 startModule("CharacterOutline", CharacterOutline.start) -- polish pass: thin tinted outlines on heroes and NPCs
 startModule("AmbientMotion", AmbientMotion.start) -- polish pass: leaves sway in the wind, water glints

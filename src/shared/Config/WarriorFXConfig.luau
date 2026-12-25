@@ -17,6 +17,13 @@ local WarriorFXConfig = {
 	-- true once ARI's *_Strike clips carry the "Hit" KeyframeMarker at frame 0: the swing then syncs to
 	-- GetMarkerReachedSignal("Hit"). false = the strike phase start (the same frame) drives it.
 	HitMarkers = true, -- ARI's clips v2 carry it (1402e10); a clip without it strikes at its recovery start
+	-- Warrior AAA Phase 6 (pick 9A): directional camera kicks (WarriorCamera) instead of noise shake, and the
+	-- Skyfall look-up beat. false = the old noise shake (rollback).
+	Kicks = true,
+	-- Warrior AAA Phase 8: the Stormforged kit (VFX/WarriorStorm + VFX/Storm, vfx-designer) and its sounds
+	-- (sfx-designer, StormAssets.Sounds) on the WAAA clip markers, in place of the WN rune / flipbook look and its
+	-- sounds. false = the previous look and sounds (rollback).
+	Storm = true,
 
 	-- Which actions WarriorFX owns when UseNew is on (by pattern), and their swing / impact recipes.
 	-- The combo's last step (ComboNext nil: hit 3, or hit 4 with the 4-hit pick) takes the Finisher ones.
@@ -93,6 +100,139 @@ local WarriorFXConfig = {
 	AutomaticQuality = 5, -- what "Automatic" (0) counts as on a computer or console: the middle tier
 	AutomaticQualityPhone = 3, -- ...and on a touch-only device: the low tier (no lights)
 
+	-- The approved pick 1:1 (WarriorRune, art/char/warrior/vfx/move-sheets.md): warrior.js WN moves, Neon Toon
+	-- look 2, way "storm". On = every owned Warrior action except the combo plays it, and the old
+	-- flipbook / layer / crescent looks are off for those actions. Numbers are the sample's (Unit studs per
+	-- sample unit). Cosmetic only.
+	Rune = {
+		On = true,
+		Unit = 1.4, -- the sample hero's chest (2.5 units) = the R15 chest (3.5 studs)
+		Main = Color3.fromHex("FF1A2E"), -- red: the blade's force
+		Hot = Color3.fromHex("4DE8FF"), -- cyan: the cutting edge
+		Core = Color3.fromHex("FFFFFF"), -- white: contact
+		Acc = Color3.fromHex("8A2BFF"), -- purple: stun / stagger stars
+		Gold = Color3.fromHex("FFE9A0"), -- the Skyfall blade of light
+		Ember = Color3.fromHex("FF7828"), -- the fury embers' end colour
+		Smoke = Color3.fromHex("05060C"),
+		Black = Color3.fromHex("04050C"),
+		Rock = Color3.fromHex("2A2733"),
+		ToonMid = Color3.fromHex("FF1A2E"),
+		ToonEdge = Color3.fromHex("4DE8FF"),
+		ToonCoreFill = 0.35,
+		ToonBig = 1.35, -- engine.js toonHits sizes
+		ToonSmall = 0.55,
+		MaxHighlights = 6,
+		-- LegendsOn group images (art/char/warrior/vfx/ids.json; the cyan and white-mask ones are the Tank's
+		-- uploads of the same generator and colour)
+		Tex = {
+			RingRed = 100706661170156, -- 2x2 sheet of band levels (Levels.Ring)
+			RingWhite = 122981198462817,
+			RingCyan = 119869002091188, -- Tank ring_acc (#4DE8FF)
+			BeamRed = 89469048681275,
+			BeamWhite = 121349855557121,
+			BeamGold = 123981578635544,
+			BeamCyan = 125439213613015, -- Tank beam_acc
+			TrailRed = 129219092969875,
+			TrailCyan = 95804261051504, -- Tank trail_acc
+			CrackRed = 84204127773118, -- 2x2 band levels (Levels.Crack)
+			HexCyan = 129395859232295, -- 2x2 band levels (Levels.Hex)
+			CoreRim = 99716694384748,
+			Slash = 98555868572963, -- 4x4 flipbook, white mask
+			Star = 124014783224539, -- 4x4 flipbook, white mask
+			Shard = 128040218534476, -- 4x4 random, white mask
+			Flash = 137627579745205, -- Tank flash (4x4 flipbook)
+			Smoke = 98880486495032, -- Tank smoke (4x4 flipbook)
+			Ember = 95424856817827, -- Tank ember (soft dot)
+		} :: { [string]: number },
+		Levels = {
+			Ring = { 1.75, 1.2, 0.8, 0.45 },
+			Crack = { 1.6, 1.1, 0.75, 0.5 },
+			Hex = { 1.6, 1.1, 0.75, 0.5 },
+		} :: { [string]: { number } },
+		-- toon.js volumes (the Tank's group meshes, colour-free)
+		Meshes = {
+			Crown = { Id = "rbxassetid://109245243567376", Size = Vector3.new(2.453, 1.274, 2.492), Lift = 0.5 },
+			Cup = { Id = "rbxassetid://82243583501585", Size = Vector3.new(3.619, 0.466, 3.861), Lift = 0.5 },
+			Ring = { Id = "rbxassetid://111244641531344", Size = Vector3.new(2.256, 0.06, 2.256), Lift = 0 },
+			Spikes = { Id = "rbxassetid://86517536393153", Size = Vector3.new(1.766, 1.031, 1.943), Lift = 0.5 },
+		} :: { [string]: { Id: string, Size: Vector3, Lift: number } },
+		DecalBrightness = 1.6,
+		-- Battle Cry's rings on a daylight ground: at 1.6 brightness and the top band the red washed pink/white;
+		-- a lower band and plain brightness keep the pick's deep red with a thin white line (Orel review 12-09)
+		CryFloorAlpha = 0.85,
+		CryBrightness = 1,
+		FloorLift = 0.08,
+		BeamLight = 0.35,
+		BeamBrightness = 1.8,
+		SparkLight = 0.6,
+		SparkBrightness = 2.4,
+		SlashLight = 0.3,
+		SlashBrightness = 1.6,
+		GlowBrightness = 2,
+		GlowAlpha = 1,
+		RimBrightness = 2.5,
+		FlashBrightness = 3,
+		LightBrightness = 3,
+		MaxLights = 2,
+		SphereAlpha = 0.6,
+		CoreScale = 0.6, -- (as the Tank: the sample's size reads as a radius in game)
+		Gravity = 70,
+		ShakeScale = 1,
+		PringRingBoost = 1,
+		StarsUp = 3.2, -- units over the struck's root (the sample's 4.4 over the floor)
+		GhostParts = 24, -- limbs + armour pieces per afterimage
+		GhostAlpha = 1,
+		AuraAlpha = 1,
+		Invert = { Brightness = 0.35, Contrast = 1, Saturation = -1, Frames = 2 },
+		Swoosh = { BodyLife = 0.22, BodyAlpha = 0.95, EdgeLife = 0.15, EdgeAlpha = 1 },
+		-- sfx-designer: one sound per visual layer, at the beat the layer starts (seconds after the event:
+		-- Windup = the action's start, Strike = its strike). Played past the phone budget (the pick's whole mix).
+		MaxSounds = 14, -- live Warrior sounds at once while the pick's beats play
+		-- The realistic rebuild (Orel 12-09, sfx-designer full workflow): every beat is ONE mastered sound with all
+		-- its layers inside, synced to the visual layers offline (art/char/warrior/vfx/sfx/sounds.md: the
+		-- layer -> sound table; recipes in art/char/warrior/vfx/sfx/recipes). Per event: delay, key.
+		Beats = {
+			Windup = {
+				WN4 = { { 0, "WRLungeWindup" } },
+				WCRY = { { 0, "WRCryWindup" } },
+				WSKY = { { 0, "WRSkyWindup" } },
+			},
+			Strike = {
+				WN3 = { { 0.018, "WRSpin" } },
+				Whirl = { { 0, "WRWhirl" } },
+				WN4 = { { 0, "WRLunge" } },
+				Cut = { { 0, "WRCut" } },
+				Heavy = { { 0, "WRCut" } },
+				WCRY = { { 0, "WRCry" } },
+				WSKY = { { 0, "WRSkyLand" } },
+			},
+			HitSmall = { { 0, "WRHitSmall" } },
+			HitBig = { { 0, "WRHitBig" } },
+			Stars = { { 0, "WRStars" } },
+			Charge = { { 0, "WRCharge" } },
+			ChargeRepeat = "WRDrag", -- every .9 s while he holds
+			GuardOn = { { 0, "WRGuard" } },
+			Guarded = { { 0, "WRBlocked" } },
+			Parried = { { 0, "WRParry" } },
+		} :: { [string]: any },
+		Moves = {
+			Spin = { Radius = 7, ChargeSeconds = 0.8 }, -- WarriorKitConfig.Spin (studs / seconds, read only for the look)
+			Whirl = { Radius = 9 }, -- ClassWarriorWhirl Shape.Radius
+			Cry = { Radius = 10, FurySeconds = 2 }, -- Buff.Radius; the sample's fury lasts its card (~2 s)
+			Sky = { Ahead = 0 }, -- the landing on his own feet (the leap ends on the target)
+			-- hit power per move (the sample's pw) and whether the look counts it big (toon crown + invert)
+			HitPower = {
+				WN3 = { 0.9, true },
+				Whirl = { 0.5, false },
+				WN4 = { 1.2, true },
+				Cut = { 0.9, false },
+				Heavy = { 1.1, true },
+				WCRY = { 0.8, false },
+				WSKY = { 1.5, true },
+			} :: { [string]: { any } },
+		},
+	},
+
 	-- Hard phone budgets (the brief).
 	Budget = {
 		ParticlesPerEffect = 40,
@@ -161,13 +301,21 @@ local WarriorFXConfig = {
 	Rest = {
 		NearStuds = 60,
 		ScanSeconds = 0.5, -- how often near / far and the quality are checked (no per-frame work)
-		Light = { Attachment = "BladeLight", Color = "Body", Brightness = 1.8, Range = 9 },
+		Light = { Attachment = "BladeLight", Color = "Body", Brightness = 0.9, Range = 6 }, -- v5: was 1.8 / 9 (the blade reads as steel first)
 		-- Tints for the VFX Studio rest emitters (by name), palette keys, start -> end of life.
 		Tints = {
 			VFXSparks = { "Edge", "Body" },
 			VFXHaze = { "Body", "Dark" }, -- (no purple: Orel 3.12 black + red + white)
 			VFXEmbers = { "Fury", "Core" },
 		} :: { [string]: { string } },
+		-- With Storm on (Orel 9.12 pick 1A: cyan + dark forged steel), the same emitters and the rest
+		-- light take the Storm kit's colours instead (start -> end of life). No red is left on the sword.
+		StormTints = {
+			VFXSparks = { Color3.fromRGB(170, 236, 255), Color3.fromRGB(80, 205, 255) },
+			VFXHaze = { Color3.fromRGB(40, 120, 180), Color3.fromRGB(20, 26, 34) },
+			VFXEmbers = { Color3.fromRGB(150, 225, 255), Color3.fromRGB(40, 170, 245) },
+		} :: { [string]: { Color3 } },
+		StormLightColor = Color3.fromRGB(80, 205, 255),
 	},
 
 	-- Swing recipes, at the strike. TrailColor nil = no blade trail (Battle Cry is a roar, not a cut).
@@ -627,7 +775,42 @@ local WarriorFXConfig = {
 		Lunge = { "rbxassetid://100906692795131" }, -- lunge
 		Spin = { "rbxassetid://85100135388220" }, -- whirl_release
 		WhirlCharge = { "rbxassetid://128488358458169" }, -- whirl_charge
-		Cry = {} :: { string }, -- Battle Cry: placeholder until its own take
+		Cry = {} :: { string }, -- (the old path's Battle Cry key; the pick plays WRoar + WShock waves)
+		-- sfx-designer layers for the pick's beats that had no take (LegendsOn group audio, CC0 recordings +
+		-- the skill's presets: art/char/warrior/vfx/sfx/sounds.md). One per visual layer: see Rune.Beats.
+		-- the realistic rebuild v3 (12-09): real recordings only (no synth whoosh, riser, aura, snap or gravel), one mastered
+		-- sound per beat, 3 variations each, LegendsOn group audio (art/audio/warrior-rune/realistic)
+		WRHitSmall = { "rbxassetid://73285239378182", "rbxassetid://97035930876233", "rbxassetid://91228677447749" }, -- w2-hit-small (realistic v3)
+		WRHitBig = { "rbxassetid://81866892718946", "rbxassetid://109651885067914", "rbxassetid://82908774886450" }, -- w2-hit-big (realistic v3)
+		WRCharge = { "rbxassetid://91385690501404", "rbxassetid://130699851217038", "rbxassetid://89078599204561" }, -- w3-charge (realistic v3)
+		WRDrag = { "rbxassetid://71243647693365", "rbxassetid://90577439996260", "rbxassetid://114825211964294" }, -- w3-drag (realistic v3)
+		WRSpin = { "rbxassetid://116814186808262", "rbxassetid://101472691174997", "rbxassetid://96595500473248" }, -- w3-release (realistic v3)
+		WRWhirl = { "rbxassetid://100924162409896", "rbxassetid://96733277689766", "rbxassetid://83455859993634" }, -- w-whirl (realistic v3)
+		WRLungeWindup = {
+			"rbxassetid://99125243123465",
+			"rbxassetid://113628362553007",
+			"rbxassetid://130801832374162",
+		}, -- w4-windup (realistic v3)
+		WRLunge = { "rbxassetid://87636928857590", "rbxassetid://140358598781912", "rbxassetid://101238423598411" }, -- w4-strike (realistic v3)
+		WRStars = { "rbxassetid://107366951177848", "rbxassetid://126889465456731", "rbxassetid://114617324863218" }, -- w4-stars (realistic v3)
+		WRCut = { "rbxassetid://129119921694272", "rbxassetid://138617614196213", "rbxassetid://106710370330769" }, -- w-cut (realistic v3)
+		WRGuard = { "rbxassetid://92318915878571", "rbxassetid://109159011455923", "rbxassetid://74337631229133" }, -- w5-guard (realistic v3)
+		WRBlocked = { "rbxassetid://114297917601342", "rbxassetid://83769102130643", "rbxassetid://98513422211347" }, -- w5-blocked (realistic v3)
+		WRParry = { "rbxassetid://83813429300797", "rbxassetid://140665860485606", "rbxassetid://70869166605881" }, -- w6-parry (realistic v3)
+		WRCryWindup = { "rbxassetid://94856592707621", "rbxassetid://87955601159026", "rbxassetid://128892440967796" }, -- w-cry-windup (realistic v3)
+		WRCry = { "rbxassetid://84372926039433", "rbxassetid://131900358252312", "rbxassetid://120531296356945" }, -- w-cry (realistic v3)
+		WRSkyWindup = { "rbxassetid://132149157450668", "rbxassetid://94828158578675", "rbxassetid://70966671605372" }, -- w-sky-windup (realistic v3)
+		WRSkyLand = { "rbxassetid://96146588688201", "rbxassetid://84986834660397", "rbxassetid://110494325793248" }, -- w-sky-land (realistic v3)
+		WRoar = { "rbxassetid://123751432794232" }, -- Cry roar wave (CC0 roar, distorted, recorded chest sub)
+		WShock = { "rbxassetid://92902766551815" }, -- rings / pring / toon crown (bass-impact)
+		WSnap = { "rbxassetid://113805823517923" }, -- crunch snap + invert frames (combat-crack)
+		WSmoke = { "rbxassetid://93960820406713" }, -- black smoke puffs (short dark whoosh)
+		WSkid = { "rbxassetid://123047433077590" }, -- the skid trail (CC0 gravel stop)
+		WScrape = { "rbxassetid://126728072067673" }, -- the charge's drag sparks (CC0 metal scrape + grit)
+		WBladeHum = { "rbxassetid://130162415442528" }, -- tip glow / Skyfall blade of light (power-up rise)
+		WFury = { "rbxassetid://82293600081951" }, -- Cry fury aura (charge-aura)
+		WRubble = { "rbxassetid://95829250047321" }, -- Skyfall rocks (CC0 rock hit + debris, recorded sub)
+		WTakeoff = { "rbxassetid://86252050708156" }, -- Skyfall takeoff smoke (big whoosh)
 		Skyfall = { "rbxassetid://137445235746004" }, -- hit_finisher (the landing)
 		-- WB-B Thunder Blade, the picked takes (AUDIO_SOURCES.md: WB_windup_v1, WB_hit_v3), trimmed to
 		-- the sample's mix (art/audio/picked-attacks/game/), LegendsOn group audio.
@@ -652,7 +835,16 @@ local WarriorFXConfig = {
 	} :: { [string]: { string } },
 	SoundVolume = 0.6,
 	-- Per-key volume (x SoundVolume). WBHit: matched to the sample mix (QUINN / Orel 12-04).
-	SoundVolumeScale = { WBHit = 1.7 } :: { [string]: number }, -- (QUINN 12-04: x2.2 sat +5 dB over the windup, the reference +2.8: -2.2 dB)
+	SoundVolumeScale = {
+		WBHit = 1.7,
+		WSmoke = 0.45,
+		WBladeHum = 0.55,
+		WScrape = 0.7,
+		WShock = 0.8,
+		WSkid = 0.7,
+		WFury = 0.5,
+		WSnap = 0.8,
+	} :: { [string]: number }, -- (QUINN 12-04: x2.2 sat +5 dB over the windup, the reference +2.8: -2.2 dB)
 	-- The picked takes play exactly as mixed, every time: no per-action layer budget, no live-sound
 	-- cap and no pitch jitter (QUINN 12-04: the finisher hit was +8.0 / +2.2 / +0.4 dB on different
 	-- chains, because a budget or the cap dropped or shifted it).

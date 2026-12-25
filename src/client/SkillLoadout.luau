@@ -326,7 +326,10 @@ function SkillLoadout.start()
 		for slot = 1, ClassSkillConfig.Slots do
 			local info = SkillSlots.info(localPlayer:GetAttribute(SkillSlots.ATTRIBUTE_PREFIX .. slot), weapon)
 			local keyCode = ClassSkillConfig.Keys[slot]
-			local key = if UiKit.isTouch() or not keyCode then `{slot}` else keyCode.Name
+			-- Bug hunt 6.12: a phone showed "[R] Whirlwind" (Studio's phone view reports a keyboard too).
+			-- Any touch screen names the button by number, with no key brackets.
+			local touch = UserInputService.TouchEnabled or not keyCode
+			local key = if touch then `{slot} ·` else `[{(keyCode :: Enum.KeyCode).Name}]`
 			local b = slotButtons[slot]
 			local face = b:FindFirstChild("Face") :: ImageLabel?
 			local painted = face ~= nil and IconConfig.apply(face, if info then info.Icon else "✦")
@@ -334,8 +337,8 @@ function SkillLoadout.start()
 				face.Visible = painted
 			end
 			b.Text = if info
-				then (if painted then `[{key}]  {info.DisplayName}` else `[{key}]  {info.Icon} {info.DisplayName}`)
-				else `[{key}]  empty`
+				then (if painted then `{key}  {info.DisplayName}` else `{key}  {info.Icon} {info.DisplayName}`)
+				else `{key}  empty`
 			UiKit.style(slotButtons[slot], if slot == selected then "Gold" else "Plain")
 		end
 		local class = className()
@@ -407,6 +410,13 @@ function SkillLoadout.start()
 		local card = xp and xp:FindFirstChild("LevelUpCard", true)
 		return card ~= nil and card:IsA("GuiObject") and card.Visible
 	end
+	-- Bug hunt 6.12: the toast drew over the Daily Reward card's title. It waits for the card to be
+	-- claimed or closed, however long that takes.
+	local function dailyUp(): boolean
+		local daily = playerGui:FindFirstChild("DailyCard")
+		local card = daily and daily:FindFirstChild("Card")
+		return card ~= nil and card:IsA("GuiObject") and card.Visible
+	end
 	local toastQueue: { string } = {}
 	local toastRunning = false
 	Net.getEvent("StageEvent").OnClientEvent:Connect(function(kind: any, payload: any)
@@ -423,7 +433,10 @@ function SkillLoadout.start()
 					local freeSince: number? = nil
 					local sawBusy = false -- nothing on screen: show at once
 					while os.clock() < giveUp do
-						if screenBusy() then
+						if dailyUp() then
+							giveUp = math.max(giveUp, os.clock() + 1)
+						end
+						if screenBusy() or dailyUp() then
 							sawBusy = true
 							freeSince = nil
 						else

@@ -618,6 +618,13 @@ function UiKit.tapPad(target: GuiObject, onTap: () -> (), feelOn: GuiObject?): T
 end
 
 -- "12,345"
+-- How long a number should roll when it changes by `delta` (Kat 5.12: count-ups scale with the gain,
+-- short for a small one, capped for a big one, ease-out onto the final number). 1 -> 0.3 s, 10 -> 0.6 s,
+-- 100 -> 0.9 s, 1000+ -> 1.2 s.
+function UiKit.countSeconds(delta: number): number
+	return math.clamp(0.3 + 0.3 * math.log10(math.max(math.abs(delta), 1)), 0.3, 1.2)
+end
+
 function UiKit.thousands(n: number): string
 	local s = tostring(math.floor(n))
 	local formatted, count = s, 1

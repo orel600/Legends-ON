@@ -5,8 +5,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.Config.CombatConfig)
+local CustomAudioIds = require(ReplicatedStorage.Shared.Config.CustomAudioIds)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local UiKit = require(script.Parent.UiKit)
 
@@ -79,6 +81,33 @@ function DamageVignette.start()
 		bind(localPlayer.Character)
 	end
 
+	-- Heartbeat while low (Kat 5.12, feel pass): one beat per pulse, at the pulse's strongest point.
+	-- The file holds one soft thump, so each beat plays it twice: "lub", then a lighter, higher "dub".
+	local Beat = Config.Heartbeat
+	local heart: Sound? = nil
+	local heartId = CustomAudioIds.get(Beat.Sound)
+	if heartId then
+		local sound = Instance.new("Sound")
+		sound.Name = "LowHealthHeartbeat"
+		sound.SoundId = `rbxassetid://{heartId}`
+		sound.Volume = Beat.Volume
+		sound.Parent = SoundService -- 2D: it is your own heart
+		heart = sound
+	end
+	local function thump(volume: number, pitch: number)
+		if heart then
+			local one = heart:Clone()
+			one.Volume = Beat.Volume * volume
+			one.PlaybackSpeed = pitch
+			one.Parent = SoundService
+			one.Ended:Once(function()
+				one:Destroy()
+			end)
+			one:Play()
+		end
+	end
+	local lastWave = 0
+
 	local current = 1
 	RunService.RenderStepped:Connect(function()
 		local transparency = 1
@@ -89,6 +118,11 @@ function DamageVignette.start()
 		end
 		if lowRatio > 0 and lowRatio <= Config.LowHealthRatio then
 			local wave = (math.sin(os.clock() * 2 * math.pi / Config.LowPulseSeconds) + 1) / 2
+			if heart and lastWave < Beat.AtWave and wave >= Beat.AtWave then
+				thump(1, Beat.LubPitch)
+				task.delay(Beat.DubDelay, thump, Beat.DubVolume, Beat.DubPitch)
+			end
+			lastWave = wave
 			local pulse = Config.LowPulseTransparency + (1 - Config.LowPulseTransparency) * (1 - wave) * 0.6
 			transparency = math.min(transparency, pulse)
 		end

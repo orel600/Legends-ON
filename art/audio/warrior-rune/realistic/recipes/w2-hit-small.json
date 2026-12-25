@@ -1,0 +1,232 @@
+{
+ "name": "w2-hit-small",
+ "duration": 0.8,
+ "seed": 21,
+ "fade_out": 0.25,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [
+  {
+   "t": 0.0,
+   "name": "contact",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "slash flipbook: blade bites (steel)",
+   "role": "attack",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": 0.0,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs395373.mp3",
+    "start": 0.12,
+    "dur": 0.5
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "jitter": {
+    "time_ms": 0
+   }
+  },
+  {
+   "name": "slash flipbook: into flesh",
+   "role": "body",
+   "bus": "main",
+   "at": 0.008,
+   "gain_db": -3,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs779805.mp3",
+    "start": 0,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "spikes + ring: body thump",
+   "role": "body",
+   "bus": "main",
+   "at": 0.02,
+   "gain_db": -4,
+   "source": {
+    "gen": "sample",
+    "path": "owner-combat/combat_body_02.wav",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "spikes + ring: weight",
+   "role": "body",
+   "bus": "sub",
+   "at": 0.02,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "owner-impact/impact_body_01.wav",
+    "start": 0,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "sparks + embers (edge static)",
+   "role": "body",
+   "bus": "magic",
+   "at": 0.01,
+   "gain_db": -16,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs582631.mp3",
+    "start": 0.0,
+    "dur": 1.2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 900
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.25
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.15
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "smoke puffs (air)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -16,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs449994.mp3",
+    "start": 0.9,
+    "dur": 0.6499999999999999
+   },
+   "chain": [
+    {
+     "op": "pitch",
+     "st": -3
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.35
+    },
+    {
+     "op": "fade",
+     "in": 0.04,
+     "out": 0.2
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}

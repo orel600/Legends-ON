@@ -1,0 +1,25 @@
+<roblox version="4">
+  <Item class="SurfaceAppearance" referent="0">
+    <Properties>
+      <string name="Name">Voidwarden</string>
+      <Content name="ColorMapContent">
+        <uri>rbxassetid://110282518257792</uri>
+      </Content>
+      <Content name="MetalnessMap">
+        <uri>rbxassetid://93808272405184</uri>
+      </Content>
+      <Content name="RoughnessMap">
+        <uri>rbxassetid://90951465457365</uri>
+      </Content>
+      <Content name="EmissiveMaskContent">
+        <uri>rbxassetid://103576668307646</uri>
+      </Content>
+      <float name="EmissiveStrength">2</float>
+      <Color3 name="EmissiveTint">
+        <R>1</R>
+        <G>1</G>
+        <B>1</B>
+      </Color3>
+    </Properties>
+  </Item>
+</roblox>

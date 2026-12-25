@@ -37,6 +37,10 @@ export type Stage = {
 	MinPlayers: number, -- Orel 20.11: stage 2+ only together (>= 2). Studio ignores it (solo tests).
 	PadPosition: Vector3, -- its start pad in the lobby
 	PadColor: Color3,
+	-- true = locked for players with a friendly "coming soon" (pad, HUD line, no auto-continue into
+	-- it). Nir 5.12: stages 2-3 stay locked until Orel's W11-W28 monster models replace the boxes.
+	-- Set to false (or remove) to open the stage. Studio respects it too, so a phone check sees it.
+	ComingSoon: boolean?,
 }
 
 export type CreatureType = {
@@ -309,7 +313,7 @@ local WaveConfig = {
 			LeashRange = LEASH,
 			AttackRange = 5, -- tuning-v1
 			AttackWindup = MELEE_WINDUP,
-			ArmorPercent = 0.85, -- doc
+			ArmorPercent = 0.7, -- bug hunt 6.12: 0.85 left Lv13 hits at 2 dmg in Frostfang (doc 0.85)
 			ArmorBreaksOnCharged = true, -- doc
 			CanBeGrabbed = true,
 			CanBeStaggered = true, -- tuning-v1 §0: W6 stumbles (so the mage's cold can freeze it)...
@@ -588,7 +592,7 @@ local WaveConfig = {
 			LeashRange = LEASH,
 			AttackRange = 5.5,
 			AttackWindup = MELEE_WINDUP,
-			ArmorPercent = 0.85,
+			ArmorPercent = 0.7, -- 8.12: was 0.85, same fix as Rimeclaw/W6 (balance-notes judgment call 2)
 			ArmorBreaksOnCharged = true,
 			Charge = { -- 16 x 0.7 x 2.6 = ~29 studs/s: 24 studs in ~0.8 s after a 1 s tell
 				TelegraphSeconds = 1.0,
@@ -1596,6 +1600,11 @@ local WaveConfig = {
 
 	-- Player-facing hint under the wave banner the FIRST time each of these creatures appears, per
 	-- player, once per run (client only; MAX 17.11). English.
+	-- Player-facing lines for a ComingSoon stage (English; {name} = the stage's Name).
+	ComingSoonPadLabel = "{name}: coming soon",
+	ComingSoonMessage = "{name} is coming soon! New monsters are on the way.",
+	ComingSoonPadColor = Color3.fromRGB(70, 66, 62), -- a dim stone pad instead of the bright stage colour
+
 	CreatureHints = {
 		W2 = "Spitters outrange you — rush them. Your guard only covers one direction.",
 		W3 = "Chargers: step aside or guard.",
@@ -1704,7 +1713,7 @@ local WaveConfig = {
 		StartPadSize = Vector3.new(10, 1, 10),
 		-- Height of the Stage 1 pad's "stand here" text above the pad (other pads: 4). Asta 4.12: at 4
 		-- it sat across the Town Hall door behind the portal; 11 puts it under the portal's sign.
-		StartPadLabelHeight = 11,
+		StartPadLabelHeight = 8, -- 11 sat at the top edge behind the compass on phones (go-live run 2); 4 hid behind the hero
 		-- Stage 2: after a stage's last wave the run goes straight on to the next stage when the party
 		-- may enter it (MinPlayers); the pause before it is this long. Otherwise the run is won as before.
 		ContinueToNextStage = true,

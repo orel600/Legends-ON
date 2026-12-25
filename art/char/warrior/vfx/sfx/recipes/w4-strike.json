@@ -1,0 +1,306 @@
+{
+ "name": "w4-strike",
+ "duration": 1.2,
+ "seed": 21,
+ "fade_out": 0.25,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [
+  {
+   "t": 0.01,
+   "name": "launch",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -14,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "feet: boot plants",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -3,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs517124.mp3",
+    "start": 0,
+    "dur": 0.44
+   },
+   "chain": [
+    {
+     "op": "highshelf",
+     "freq": 5000,
+     "db": -4
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "pan": -0.1
+  },
+  {
+   "name": "push-off: armour lurch",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -7,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/impact_impactMetal_heavy_002.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "streak beam: the thrust cuts air",
+   "role": "attack",
+   "bus": "main",
+   "at": 0.01,
+   "gain_db": 0.0,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs370204.mp3",
+    "start": 0,
+    "dur": 0.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "jitter": {
+    "time_ms": 0
+   }
+  },
+  {
+   "name": "afterimages: body rushes",
+   "role": "body",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs718749.mp3",
+    "start": 0.1,
+    "dur": 1.2
+   },
+   "chain": [
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.3
+    },
+    {
+     "op": "fade",
+     "in": 0.02,
+     "out": 0.12
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "cloth whips",
+   "role": "body",
+   "bus": "main",
+   "at": 0.03,
+   "gain_db": -12,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs494790.mp3",
+    "start": 0,
+    "dur": 0.9,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "trim",
+     "start": 0.2,
+     "dur": 0.4
+    },
+    {
+     "op": "fade",
+     "in": 0.02,
+     "out": 0.15
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "streak beam (edge static)",
+   "role": "body",
+   "bus": "magic",
+   "at": 0.02,
+   "gain_db": -18,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs607405.mp3",
+    "start": 0.5,
+    "dur": 1.5,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 900
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.25
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.15
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "skid: boots grind to a stop",
+   "role": "body",
+   "bus": "main",
+   "at": 0.25,
+   "gain_db": -4,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs584322.mp3",
+    "start": 0.95,
+    "dur": 1.2,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 120
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.35
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "smoke puffs (air)",
+   "role": "body",
+   "bus": "main",
+   "at": 0.27,
+   "gain_db": -16,
+   "source": {
+    "gen": "whoosh",
+    "dur": 0.5,
+    "f_start": 700,
+    "f_end": 250,
+    "peak": 0.25
+   },
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 2400
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.2
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ]
+  }
+ ]
+}

@@ -9,11 +9,14 @@
 --   * the texture's night glow set to Look.Emissive.
 -- nil = no model imported for that item (callers fall back to the plain parts).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.Config.GearConfig)
 local GearGrip = require(script.Parent.GearGrip)
+local GearLootConfig = require(ReplicatedStorage.Shared.Config.GearLootConfig)
 local GearLootLooks = require(ReplicatedStorage.Shared.GearLootLooks)
 local ModelSwapConfig = require(ReplicatedStorage.Shared.Config.ModelSwapConfig)
 
@@ -26,7 +29,7 @@ local measured: { [string]: GearGrip.Grip } = {}
 local function source(id: string): Instance?
 	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
 	local folder = if root then root:FindFirstChild(GearConfig.ModelsFolder) else nil
-	return if folder then folder:FindFirstChild(id) else nil
+	return if folder then folder:FindFirstChild(GearConfig.modelKey(id)) else nil
 end
 
 local function makeVisual(part: BasePart)
@@ -191,14 +194,14 @@ local function fromModel(id: string, found: Model, look: GearConfig.Look): Model
 end
 
 local function prepare(id: string): Model?
-	local look = GearConfig.Looks[id]
+	local look = GearConfig.lookFor(id)
 	local item = GearConfig.Items[id]
 	local found = source(id)
 	if not look or not item or not found then
 		return nil
 	end
 	local model: Model? = nil
-	if found:IsA("Model") and found.PrimaryPart then
+	if found:IsA("Model") and found.PrimaryPart and not look.Raw then
 		model = fromModel(id, found, look)
 	else
 		local mesh = if found:IsA("MeshPart") then found else found:FindFirstChildWhichIsA("MeshPart", true)
@@ -211,6 +214,36 @@ local function prepare(id: string): Model?
 		return nil
 	end
 	setGlow(model, look.Emissive or 1)
+	-- one model per loot base, five tiers: tint the texture by tier (a tint multiplies, so detail stays)
+	if item.Base then
+		local tint = GearLootConfig.ModelTint[item.Rarity]
+		if tint then
+			for _, d in (model :: Model):GetDescendants() do
+				if d:IsA("SurfaceAppearance") then
+					(d :: any).Color = tint
+				elseif
+					d:IsA("MeshPart")
+					and d.TextureID ~= ""
+					and not d:FindFirstChildWhichIsA("SurfaceAppearance")
+				then
+					d.Color = tint -- phase 2 models: a TextureID mesh, tinted by its Color
+				end
+			end
+		end
+		-- Legendary: the same soft gold wash the worn pieces get (a tint alone never turns dark metal gold)
+		local wash = GearLootConfig.ModelWash[item.Rarity]
+		if wash then
+			local highlight = Instance.new("Highlight")
+			highlight.Name = "TierWash"
+			CollectionService:AddTag(highlight, GearConfig.WashTag)
+			highlight.FillColor = wash.Color
+			highlight.FillTransparency = wash.FillTransparency
+			highlight.OutlineTransparency = 1
+			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+			highlight.Adornee = model
+			highlight.Parent = model
+		end
+	end
 	return model
 end
 
@@ -257,6 +290,61 @@ function GearModels.prewarm()
 	end
 end
 
+-- Once at server start: every GearConfig.ModelAssets model the place lacks is loaded from its group
+-- asset into Models.<ModelsFolder> (parallel; waits for all, at most `timeout` seconds). Returns how
+-- many were added. A failed load is warned once and that piece keeps its stand-in.
+function GearModels.preloadAssets(timeout: number): number
+	local root = ServerStorage:FindFirstChild(ModelSwapConfig.RootFolder)
+	if not root then
+		local made = Instance.new("Folder")
+		made.Name = ModelSwapConfig.RootFolder
+		made.Parent = ServerStorage
+		root = made
+	end
+	local folder = (root :: Instance):FindFirstChild(GearConfig.ModelsFolder)
+	if not folder then
+		local made = Instance.new("Folder")
+		made.Name = GearConfig.ModelsFolder
+		made.Parent = root
+		folder = made
+	end
+	local target = folder :: Instance
+	local pending, added = 0, 0
+	for key, asset in GearConfig.ModelAssets do
+		if target:FindFirstChild(key) then
+			continue
+		end
+		pending += 1
+		task.spawn(function()
+			local ok, container = pcall(function()
+				return InsertService:LoadAsset(asset)
+			end)
+			local found = if ok and container
+				then container:FindFirstChildWhichIsA("Model") or container:FindFirstChildWhichIsA("MeshPart")
+				else nil
+			if found and not target:FindFirstChild(key) then
+				found.Name = key
+				found.Parent = target
+				added += 1
+			elseif not found then
+				warn(`[GearModels] asset {asset} for {key} did not load: the stand-in is used`)
+			end
+			if ok and container then
+				container:Destroy()
+			end
+			pending -= 1
+		end)
+	end
+	local waited = 0
+	while pending > 0 and waited < timeout do
+		waited += task.wait(0.25)
+	end
+	if pending > 0 then
+		warn(`[GearModels] {pending} gear models were still loading after {timeout}s`)
+	end
+	return added
+end
+
 -- A fresh copy of the item's model, pivot at the grip (swords) or centre (shields), or nil.
 function GearModels.get(id: string): Model?
 	local cached = prepared[id]
@@ -267,6 +355,11 @@ function GearModels.get(id: string): Model?
 		prepared[id] = cached
 	end
 	return if cached then (cached :: Model):Clone() else nil
+end
+
+-- true = the item has a real imported model (Models.Gear.<id>), not only a code-built look
+function GearModels.imported(id: string): boolean
+	return source(id) ~= nil
 end
 
 function GearModels.has(id: string): boolean

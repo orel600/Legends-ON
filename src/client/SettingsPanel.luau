@@ -4,8 +4,11 @@
 -- title screen. Big buttons for phones. On phones (UiKit.compact) Menu opens a small sheet instead:
 -- Class / Skills / Party / Quests / Hero (stat points) / Gear / Map / Book / Settings, so one button replaces the row of three. Values live in Settings (this session only).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
+local StatsConfig = require(ReplicatedStorage.Shared.Config.StatsConfig)
 local UiConfig = require(ReplicatedStorage.Shared.Config.UiConfig)
 local CharacterSelect = require(script.Parent.CharacterSelect)
 local ControlsHints = require(script.Parent.ControlsHints)
@@ -32,6 +35,47 @@ local panel: Frame? = nil
 
 local function button(parent: Instance, text: string, size: UDim2, position: UDim2): TextButton
 	return UiKit.button(parent, text, size, position)
+end
+
+-- 5.12 go-live audit (npa-48): unspent stat points were only a small "+N" on the XP bar. The Menu
+-- button and its Hero tile now carry the same gold "+N" while points wait.
+local function pointsBadge(parent: GuiObject)
+	local badge = Instance.new("TextLabel")
+	badge.Name = "StatPointsBadge"
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.new(1, -2, 0, 2)
+	badge.Size = UDim2.fromOffset(28, 20)
+	badge.BackgroundColor3 = StatsConfig.BadgeColor
+	badge.BorderSizePixel = 0
+	badge.Font = Theme.Font
+	badge.TextSize = 14
+	badge.TextColor3 = Theme.PanelColor
+	badge.ZIndex = parent.ZIndex + 5
+	badge.Visible = false
+	UiKit.corner(badge, 10)
+	badge.Parent = parent
+	-- go-live run 5.12 (ngl-11): the "spend your hero points" step has no world arrow, so the badge
+	-- breathes while points wait (the story line points at Menu > Hero).
+	local scale = Instance.new("UIScale")
+	scale.Parent = badge
+	local pulse = TweenService:Create(
+		scale,
+		TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.3 }
+	)
+	local function refresh()
+		local points = StatsPanel.points()
+		badge.Visible = points > 0
+		badge.Text = `+{points}`
+		if points > 0 then
+			pulse:Play()
+		else
+			pulse:Cancel()
+			scale.Scale = 1
+		end
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal("StatPoints"):Connect(refresh)
+	refresh()
 end
 
 function SettingsPanel.open()
@@ -61,6 +105,7 @@ function SettingsPanel.start()
 	-- Menu button, top-left under Roblox's own buttons (the Class button sits right of it).
 	local gear = button(gui, "Menu", UDim2.fromOffset(70, 44), UDim2.fromOffset(12, 60))
 	gear.Name = "SettingsButton"
+	pointsBadge(gear)
 
 	-- Phones: Menu opens a sheet under it.
 	if UiKit.compact() then
@@ -178,6 +223,9 @@ function SettingsPanel.start()
 			)
 			item.Name = entry.text
 			item.TextSize = 16
+			if entry.text == "Hero" then
+				pointsBadge(item)
+			end
 			local icon: ImageLabel?, name: TextLabel? = nil, nil
 			if hasIcons then
 				local cell = M.Cell

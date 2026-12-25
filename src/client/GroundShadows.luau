@@ -3,7 +3,7 @@
 -- low graphics quality draw no real shadows, so everything looked like it floated. Heroes have their
 -- own blob (HeroShadow). Client only, local parts.
 -- Cost: one pick of the nearest models every PickSeconds, then per frame one ground ray per picked
--- model that moved (standing NPCs and loot cast none). Disc pairs are pooled and reused.
+-- model that moved (standing NPCs and loot cast none). Soft shadows (SoftShadow) are pooled.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -12,12 +12,13 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local GroundShadowConfig = require(ReplicatedStorage.Shared.Config.GroundShadowConfig)
+local SoftShadow = require(script.Parent.SoftShadow)
 
 local Cfg = GroundShadowConfig
 
 local GroundShadows = {}
 
-type Blob = { core: Part, rim: Part }
+type Blob = SoftShadow.Blob
 
 type Entry = {
 	target: Instance, -- a Model or a BasePart
@@ -47,39 +48,18 @@ local extraIgnore: { [Instance]: boolean } = {} -- invisible parts a ray stopped
 local limits = Cfg.Pc
 local lastPick = -math.huge
 
-local HIDDEN = CFrame.new(0, -10000, 0)
-
-local function disc(): Part
-	local part = Instance.new("Part")
-	part.Name = "GroundShadow"
-	part.Shape = Enum.PartType.Cylinder
-	part.Size = Vector3.new(0.02, 1, 1)
-	part.Color = Color3.new(0, 0, 0)
-	part.Material = Enum.Material.SmoothPlastic
-	part.Transparency = 1
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.CFrame = HIDDEN
-	part.Parent = folder
-	return part
-end
-
 local function takeBlob(): Blob
 	local blob = table.remove(pool)
 	if blob then
 		return blob
 	end
-	return { core = disc(), rim = disc() }
+	return SoftShadow.new(folder)
 end
 
 local function release(entry: Entry)
 	local blob = entry.blob
 	if blob then
-		blob.core.Transparency, blob.rim.Transparency = 1, 1
-		blob.core.CFrame, blob.rim.CFrame = HIDDEN, HIDDEN
+		SoftShadow.hide(blob)
 		table.insert(pool, blob)
 		entry.blob = nil
 	end
@@ -294,19 +274,8 @@ local function place(entry: Entry, eye: Vector3)
 		blob = takeBlob()
 		entry.blob = blob
 	end
-	local ground = Vector3.new(from.X, at.Y, from.Z)
-	local normal = entry.hitNormal
-	local base = ground + normal * Cfg.Lift
-	local cf = CFrame.new(base, base + normal) * CFrame.Angles(0, math.rad(90), 0)
 	local d = entry.diameter * (1 - (1 - Cfg.HighShrink) * high)
-	local rimD = d * Cfg.RimScale
-	blob.core.Size = Vector3.new(0.02, d, d)
-	blob.rim.Size = Vector3.new(0.02, rimD, rimD)
-	blob.core.CFrame = cf
-	blob.rim.CFrame = cf * CFrame.new(-0.005, 0, 0)
-	local strength = kind.Strength * (1 - fade)
-	blob.core.Transparency = 1 - (1 - Cfg.CoreTransparency) * strength
-	blob.rim.Transparency = 1 - (1 - Cfg.RimTransparency) * strength
+	SoftShadow.place(blob, Vector3.new(from.X, at.Y, from.Z), entry.hitNormal, d, kind.Strength * (1 - fade))
 end
 
 local function step()

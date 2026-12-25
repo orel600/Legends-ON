@@ -60,7 +60,19 @@ local function preloadBenchmarkRigs()
 	for kitName, spec in ModelSwapConfig.BenchmarkRigs do
 		local existing = if folder then folder:FindFirstChild(spec.Name) else nil
 		if existing and existing:IsA("Model") then
-			continue
+			-- a place copy whose body lost its skinning (an old import) is a statue: the armour on its Bones
+			-- moves but the body does not. Keep it aside (renamed) and load the group asset instead.
+			local skinned = false
+			for _, descendant in existing:GetDescendants() do
+				if descendant:IsA("MeshPart") and descendant.HasSkinnedMesh then
+					skinned = true
+					break
+				end
+			end
+			if skinned then
+				continue
+			end
+			existing.Name = `{spec.Name}_Unskinned`
 		end
 		if not folder then
 			ModelInventory.note(

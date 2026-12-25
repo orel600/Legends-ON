@@ -1,7 +1,8 @@
 --!strict
 -- Gathering in the open world (GatherConfig): Nir's training chop-and-mine, ported from roblox-learn.
 -- Trees give Wood, rocks give Stone. Gathering is automatic: a player standing next to a node swings by
--- himself until it breaks (4 hits), unless he is busy fighting (ActionState not Idle).
+-- himself until it breaks (4 hits), unless he is busy fighting (ActionState not Idle) or walking past
+-- (GatherConfig.MaxGatherSpeed).
 -- Every hit cuts a big piece off the side facing the player. The last hit breaks the node: a tree creaks,
 -- leans and falls away from the player; a rock rumbles and bursts. The pieces fly into the player
 -- (the break bonus lands then), and the node grows back later.
@@ -483,6 +484,11 @@ local function gatherOnce(player: Player): number
 	-- Busy fighting, guarding, downed ...: combat always wins.
 	local state = character:GetAttribute(CombatConfig.ActionStateAttribute)
 	if state ~= nil and state ~= "Idle" then
+		return GatherConfig.IdleWait
+	end
+	-- walking past: no swing (the next look comes as soon as you stop)
+	local v = root.AssemblyLinearVelocity
+	if Vector3.new(v.X, 0, v.Z).Magnitude > GatherConfig.MaxGatherSpeed then
 		return GatherConfig.IdleWait
 	end
 	local node = findNode(root.Position)

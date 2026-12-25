@@ -16,7 +16,9 @@
 -- assets/fx/TN/ (layout.json). Mirrors = the same sheets flipped (a move toward the screen's left).
 
 local TankFlipbookConfig = {
-	Enabled = true,
+	-- Retired 12-09 (Orel: rebuild the Tank's VFX, nothing old left): TankFX no longer plays these
+	-- sheets; TankVoid draws every move. Kept as data only (ids stay valid for the picks page).
+	Enabled = false,
 	KnightStuds = 6.5, -- the hero's height in game
 	MaxDistance = 150,
 	ReactLead = 0.03,
@@ -24,7 +26,9 @@ local TankFlipbookConfig = {
 	-- The look's inverted impact frames on a big hit (engine.js lookPost, look 2: 2 frames at 30 fps),
 	-- on the Tank's own screen: an event { Invert = frames } at the sheet's HitAt. The same filter as
 	-- WarriorFlipbookConfig.Invert (Roblox has no true invert: bright, desaturated, full contrast).
-	Invert = { Name = "TankInvertFrame", Brightness = 0.35, Contrast = 1, Saturation = -1, Fps = 30 },
+	-- 9.12 Tank overhaul (Orel: no white additive blowout): a dark, desaturated punch frame instead of the
+	-- full-white flash; same 2 frames at the same moment. Was Brightness 0.35, Contrast 1, Saturation -1.
+	Invert = { Name = "TankInvertFrame", Brightness = -0.12, Contrast = 0.45, Saturation = -0.35, Fps = 30 },
 
 	-- Action -> effect (combo: by step; the TwoHeavy choice's step 2 is its finisher).
 	Actions = {

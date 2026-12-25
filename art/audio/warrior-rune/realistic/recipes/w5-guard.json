@@ -1,0 +1,261 @@
+{
+ "name": "w5-guard",
+ "duration": 0.8,
+ "seed": 21,
+ "fade_out": 0.25,
+ "tags": [
+  "organic",
+  "big"
+ ],
+ "variation": {
+  "time_ms": 5,
+  "gain_db": 1.5,
+  "pitch_st": 0.9
+ },
+ "beats": [
+  {
+   "t": 0.0,
+   "name": "raise",
+   "hit": true
+  }
+ ],
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 38
+    },
+    {
+     "op": "reverb",
+     "decay": 0.6,
+     "predelay_ms": 8,
+     "damp_hz": 9000,
+     "wet": 0.1,
+     "early": 0.7,
+     "lowcut_hz": 250
+    }
+   ]
+  },
+  "magic": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 250
+    },
+    {
+     "op": "gain",
+     "db": -2
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -15.5,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ },
+ "layers": [
+  {
+   "name": "body: arms + cloth rise",
+   "role": "body",
+   "bus": "main",
+   "at": 0.07,
+   "gain_db": -10,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs494790.mp3",
+    "start": 0,
+    "dur": 0.9,
+    "channels": 2
+   },
+   "chain": [
+    {
+     "op": "trim",
+     "start": 0.15,
+     "dur": 0.4
+    },
+    {
+     "op": "fade",
+     "in": 0.03,
+     "out": 0.2
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "feet: boot plants",
+   "role": "body",
+   "bus": "main",
+   "at": 0.08,
+   "gain_db": -9,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs517124.mp3",
+    "start": 0,
+    "dur": 0.44
+   },
+   "chain": [
+    {
+     "op": "highshelf",
+     "freq": 5000,
+     "db": -4
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset",
+   "pan": 0.1
+  },
+  {
+   "name": "blade raised: guard locks (gauntlet on hilt)",
+   "role": "attack",
+   "bus": "main",
+   "at": 0.0,
+   "gain_db": 4,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/impact_impactMetal_medium_003.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 200
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "blade raised: armour plate",
+   "role": "body",
+   "bus": "main",
+   "at": 0.006,
+   "gain_db": -5,
+   "source": {
+    "gen": "sample",
+    "path": "kenney/impact_impactMetal_medium_001.ogg",
+    "start": 0.0
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "blade raised: hilt rings",
+   "role": "body",
+   "bus": "main",
+   "at": 0.02,
+   "gain_db": -8,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs439540.mp3",
+    "start": 0.1,
+    "dur": 0.4
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real",
+   "anchor": "onset"
+  },
+  {
+   "name": "cyan edge beam: steel hums",
+   "role": "body",
+   "bus": "main",
+   "at": 0.05,
+   "gain_db": -11,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs788532.mp3",
+    "start": 0.12,
+    "dur": 0.8
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.02,
+     "out": 0.3
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  },
+  {
+   "name": "cyan edge beam (static)",
+   "role": "body",
+   "bus": "magic",
+   "at": 0.06,
+   "gain_db": -20,
+   "source": {
+    "gen": "sample",
+    "path": "freesound/fs582631.mp3",
+    "start": 0.0,
+    "dur": 1.2
+   },
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 900
+    },
+    {
+     "op": "trim",
+     "start": 0,
+     "dur": 0.6
+    },
+    {
+     "op": "fade",
+     "in": 0.01,
+     "out": 0.3
+    },
+    {
+     "op": "fade",
+     "in": 0.001,
+     "out": 0.25
+    }
+   ],
+   "recording_kind": "real"
+  }
+ ]
+}

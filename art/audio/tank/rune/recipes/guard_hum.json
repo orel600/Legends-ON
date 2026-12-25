@@ -1,0 +1,99 @@
+{
+ "duration": 3.2,
+ "fade_out": 0.0,
+ "beats": [],
+ "layers": [
+  {
+   "name": "rumble",
+   "role": "bed",
+   "recording_kind": "real",
+   "at": 0,
+   "gain_db": 0,
+   "source": {
+    "gen": "sample",
+    "path": "owner-charge/charge_rumble_01.wav",
+    "start": 0.4,
+    "channels": 1,
+    "dur": 2.6
+   },
+   "chain": [
+    {
+     "op": "granulate",
+     "dur": 3.2,
+     "grain_ms": 600,
+     "density": 40,
+     "spread": 1.8,
+     "pitch_st": -3
+    },
+    {
+     "op": "highpass",
+     "freq": 60
+    },
+    {
+     "op": "widen",
+     "amount": 0.5,
+     "min_hz": 250,
+     "ms": 12
+    }
+   ]
+  },
+  {
+   "name": "void",
+   "role": "bed",
+   "recording_kind": "real",
+   "at": 0,
+   "gain_db": -4,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/acc_void.mp3",
+    "start": 0.3,
+    "channels": 1,
+    "dur": 1.0
+   },
+   "chain": [
+    {
+     "op": "granulate",
+     "dur": 3.2,
+     "grain_ms": 400,
+     "density": 36,
+     "spread": 0.55,
+     "pitch_st": 0
+    }
+   ]
+  }
+ ],
+ "name": "guard_hum",
+ "seed": 1,
+ "variation": {
+  "time_ms": 4,
+  "gain_db": 1.0,
+  "pitch_st": 0.5
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -18,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}

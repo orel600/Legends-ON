@@ -1,0 +1,141 @@
+{
+ "duration": 1.9,
+ "fade_out": 0.5,
+ "beats": [],
+ "layers": [
+  {
+   "name": "surge",
+   "role": "body",
+   "recording_kind": "real",
+   "at": 0.35,
+   "anchor": "peak",
+   "gain_db": -2,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/tank_bulwark_activate.mp3",
+    "start": 0.9,
+    "channels": 2,
+    "dur": 1.6
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.15,
+     "out": 0.6
+    },
+    {
+     "op": "highshelf",
+     "freq": 6000,
+     "db": -3
+    }
+   ]
+  },
+  {
+   "name": "void",
+   "role": "bed",
+   "recording_kind": "real",
+   "at": 0.45,
+   "anchor": "peak",
+   "gain_db": -6,
+   "source": {
+    "gen": "sample",
+    "path": "C:/Orel claude/tank-overhaul/sfx_v4/src/acc_void.mp3",
+    "start": 0,
+    "channels": 1,
+    "dur": 1.5
+   },
+   "chain": [
+    {
+     "op": "fade",
+     "in": 0.2,
+     "out": 0.6
+    },
+    {
+     "op": "widen",
+     "amount": 0.6,
+     "min_hz": 300,
+     "ms": 12
+    }
+   ]
+  },
+  {
+   "name": "air",
+   "role": "tail",
+   "at": 0.1,
+   "gain_db": -16,
+   "source": {
+    "gen": "whoosh",
+    "dur": 1.6,
+    "f_start": 900,
+    "f_end": 2600,
+    "peak": 0.35
+   },
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": [
+      [
+       0,
+       12000
+      ],
+      [
+       0.7,
+       12000
+      ],
+      [
+       1.6,
+       3000
+      ]
+     ]
+    },
+    {
+     "op": "widen",
+     "amount": 0.8,
+     "min_hz": 500,
+     "ms": 14
+    },
+    {
+     "op": "reverb",
+     "decay": 1.0,
+     "predelay_ms": 15,
+     "damp_hz": 9000,
+     "wet": 0.3
+    }
+   ]
+  }
+ ],
+ "name": "dome_swell",
+ "seed": 1,
+ "variation": {
+  "time_ms": 4,
+  "gain_db": 1.0,
+  "pitch_st": 0.5
+ },
+ "buses": {
+  "sub": {
+   "mono": true,
+   "chain": [
+    {
+     "op": "lowpass",
+     "freq": 110,
+     "order": 4
+    }
+   ]
+  },
+  "main": {
+   "chain": [
+    {
+     "op": "highpass",
+     "freq": 35
+    }
+   ]
+  }
+ },
+ "master": {
+  "chain": [],
+  "target_lufs": -16,
+  "ceiling_db": -1.0,
+  "mono_lows_hz": 120,
+  "clip": true
+ }
+}
