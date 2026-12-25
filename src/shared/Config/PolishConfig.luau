@@ -40,8 +40,10 @@ local PolishConfig = {
 		Enabled = true,
 		BlendSeconds = 2.5, -- zone change: glow fades to the new zone this long
 		PhoneIntensityScale = 0.8, -- touch devices: a bit less bloom (small screen, brighter panels)
-		-- Town and Meadow keep the glow TownAmbience already gave them on main (TownDressingConfig.Glow,
-		-- tuned in Studio 30.11): PostGlow takes over those effects so one module owns the glow.
+		-- ONE GLOW OWNER (LO-STAGE0 item 3, 12-25): PostGlow is the only code that makes a screen Bloom /
+		-- SunRays. Town and Meadow keep the numbers TownAmbience used to give them (TownDressingConfig.Glow,
+		-- tuned in Studio 30.11, now marked superseded there). On a low graphics setting or Polish_Off
+		-- there is no code glow at all (only a place file's own template Bloom / SunRays, if any).
 		-- (Asta 4.12: 0.7 / threshold 0.95 at night blew out chickens, fruit and lamp halos.)
 		Zones = {
 			Town = { Day = glow(0.35, 28, 1.8, 0.05, 0.7), Night = glow(0.14, 28, 1.8, 0, 0.7) },
@@ -67,6 +69,8 @@ local PolishConfig = {
 		--   "Off"     - no outlines on heroes / NPCs (monsters keep their red rim)
 		-- Asta 4.12: by day ZoneInk and Ink were hard to tell from Off; the light night line read as a
 		-- glowing sticker edge. Default Off until Nir picks; the night line is now dark and faint.
+		-- A/B switch, live (no respawn): ReplicatedStorage attribute Polish_OutlineStyle = "Ink" /
+		-- "ZoneInk" / "Off" overrides Style while set (PolishQuality.outlineStyle).
 		Style = "Off" :: "ZoneInk" | "Ink" | "Off",
 		Ink = C(28, 24, 30),
 		ZoneInk = {

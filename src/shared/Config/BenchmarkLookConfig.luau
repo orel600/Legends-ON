@@ -3,13 +3,18 @@
 -- reviews it). One runtime switch, live, no respawn: the workspace attribute below (set it on the
 -- SERVER in Studio Play so every client gets it). true = the benchmark look: HeroSurface on the
 -- Warrior body (even with HeroSurfaceConfig.Enabled false), the Warrior's cyan rim (HeroRimConfig),
--- and the EnergyImpact binding on Skyfall (VFXLibraryConfig.Bindings, Benchmark = true). false (or
--- unset) = exactly the old look.
+-- and the EnergyImpact binding on Skyfall (VFXLibraryConfig.Bindings, Benchmark = true). false = exactly
+-- the old look.
+-- LO-STAGE0 (Orel 12-25, item 1): the benchmark look GRADUATED: it is the live Warrior configuration
+-- (Live below). Unset attribute = Live; the attribute still forces it for an A/B film (false = the old
+-- look, true = the benchmark look). Every look piece above is Warrior-only data, so no other class
+-- changes. Rollback: Live = false (or git revert of the Stage 0 commit).
 
 local StormrendConfig = require(script.Parent.StormrendConfig)
 
 local BenchmarkLookConfig = {
 	Attribute = "BenchmarkLook",
+	Live = true, -- LO-STAGE0: the look with the attribute unset (every live server)
 	-- Skyfall with the library impact on: EnergyImpact owns the screen layer of the landing (its grade +
 	-- 2 invert frames, its light, its shake), so WarriorFX's own Skyfall_Base drops these (one designed
 	-- hit, not two competing ones). WarriorFX keeps its WN2 frames, its world bursts and rings, its sounds.
@@ -76,8 +81,13 @@ function BenchmarkLookConfig.testerPlace(): boolean
 	return table.find(BenchmarkLookConfig.Tester.PlaceIds, game.PlaceId) ~= nil
 end
 
+-- The benchmark look now: the workspace attribute when set (the A/B switch), else Live.
 function BenchmarkLookConfig.on(): boolean
-	return workspace:GetAttribute(BenchmarkLookConfig.Attribute) == true
+	local forced = workspace:GetAttribute(BenchmarkLookConfig.Attribute)
+	if type(forced) == "boolean" then
+		return forced
+	end
+	return BenchmarkLookConfig.Live
 end
 
 return BenchmarkLookConfig

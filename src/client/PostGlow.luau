@@ -3,8 +3,9 @@
 -- follow the zone you stand in (player attribute Zone) and the hour (TownClock night amount), and
 -- Orel's arena run while you are in one. Bright things glow (lava, lamps, magic, fireflies); lit
 -- walls and snow stay under the threshold. Off on a low graphics setting.
--- It takes over TownAmbience's town glow (same numbers in Town / Meadow) and any template Bloom /
--- SunRays, so two blooms never stack.
+-- The ONE owner of the screen glow (LO-STAGE0 item 3, 12-25): no other script makes a Bloom / SunRays
+-- (TownAmbience's old town glow is removed; Town / Meadow here use its numbers). A place file's own
+-- template Bloom / SunRays are still muted while ours are on, so two blooms never stack.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -58,9 +59,8 @@ local function target(): Glow
 	}
 end
 
--- Other Bloom / SunRays in Lighting (TownAmbience's TownBloom / TownSunRays on main, or a place
--- file's template ones) are switched off on this screen while ours are on, and switched back on
--- when ours go off (low graphics, Polish_Off), so the town looks exactly as on main then.
+-- Other Bloom / SunRays in Lighting (a place file's template ones) are switched off on this screen while
+-- ours are on, and switched back on when ours go off (low graphics, Polish_Off).
 local muted: { [PostEffect]: boolean } = {}
 local active = false
 

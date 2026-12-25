@@ -24,7 +24,9 @@ export type Surface = {
 }
 
 local HeroSurfaceConfig = {
-	Enabled = false,
+	-- LO-STAGE0 (Orel 12-25, item 1): ON for the live Warrior (ByClass has the Warrior only). HeroSurface
+	-- still puts the maps only on the body they were painted for (Rig), so a non-V6 body stays bare.
+	Enabled = true,
 	Name = "HeroSurface", -- the SurfaceAppearance instance's name
 	SurfacesFolder = "Surfaces", -- ServerStorage.Models.<this>: the cloned SurfaceAppearance templates
 	ByClass = {

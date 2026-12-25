@@ -1,8 +1,10 @@
 --!strict
 -- Town ambience (client only, cosmetic; TownDressingConfig). Switches the town's particles with the
--- time of day (dust in the sun by day, fireflies at night), flickers the wall torches (not on phones),
--- and adds a soft warm glow (Bloom + SunRays, created locally) while your Zone is the town or the
--- meadow around it. Outside those zones the glow fades out, so the arena and wild zones keep their look.
+-- time of day (dust in the sun by day, fireflies at night) while your Zone is the town or the meadow
+-- around it, and flickers the wall torches (not on phones).
+-- The screen glow (Bloom + SunRays) is NOT made here: PostGlow (PolishConfig.PostGlow) is its one owner
+-- (LO-STAGE0 item 3, Orel 12-25). This module used to make TownBloom / TownSunRays, which PostGlow then
+-- muted; that duplicate is removed (git history keeps it).
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
@@ -36,55 +38,11 @@ local function setEmitters(tag: string, on: boolean)
 	end
 end
 
-local bloom: BloomEffect? = nil
-local rays: SunRaysEffect? = nil
-local glowLevel: number? = nil -- last bloom intensity we faded to
-
-local function ensureGlow()
-	if bloom and bloom.Parent then
-		return
-	end
-	local b = Instance.new("BloomEffect")
-	b.Name = "TownBloom"
-	b.Intensity = 0
-	b.Size = Glow.Bloom.Size
-	b.Threshold = Glow.Bloom.Threshold
-	b.Parent = Lighting
-	bloom = b
-	local r = Instance.new("SunRaysEffect")
-	r.Name = "TownSunRays"
-	r.Intensity = 0
-	r.Spread = Glow.SunRays.Spread
-	r.Parent = Lighting
-	rays = r
-	glowLevel = nil
-end
-
-local function updateGlow(night: number)
-	ensureGlow()
-	local on = inGlowZone()
-	-- after dark the bloom drops to NightShare (white plaster under lamps blew out)
-	local share = if night >= 0.5 then Glow.Bloom.NightShare else 1
-	local level = if on then Glow.Bloom.Intensity * share else 0
-	if level == glowLevel then
-		return
-	end
-	glowLevel = level
-	local info = TweenInfo.new(Glow.FadeSeconds)
-	if bloom then
-		TweenService:Create(bloom, info, { Intensity = level }):Play()
-	end
-	if rays then
-		TweenService:Create(rays, info, { Intensity = if on then Glow.SunRays.Intensity else 0 }):Play()
-	end
-end
-
 local function update()
 	local night = TownClock.nightAmount(Lighting.ClockTime)
 	local here = inGlowZone()
 	setEmitters("TownDayFx", here and night < 0.5)
 	setEmitters("TownNightFx", here and night >= 0.5)
-	updateGlow(night)
 end
 
 local function startFlicker()

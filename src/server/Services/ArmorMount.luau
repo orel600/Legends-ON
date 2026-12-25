@@ -253,11 +253,19 @@ local function mountPiece(
 end
 
 -- At spawn, after the visual and weapons: the kit's worn set, on a rigged visual only.
--- The set a kit wears now: BenchmarkWorn while the benchmark A/B switch is on, else Worn. A Build
--- set is placed bone-relative and scaled to the hosted rig, so it fits either body (live switch).
-local function wornSet(kitName: string, _visual: Model): string?
-	if Bench.on() and ArmorSetConfig.BenchmarkWorn[kitName] then
-		return ArmorSetConfig.BenchmarkWorn[kitName]
+-- The set a kit wears now: BenchmarkWorn while the benchmark look is on, else Worn. A Build set is
+-- placed bone-relative and scaled to the hosted rig, so it fits either body.
+-- LO-STAGE0: the benchmark look is live by default, so a kit with a benchmark body (ModelSwapConfig.
+-- BenchmarkRigs) wears its benchmark set ON THAT BODY ONLY. A visual built from the normal rig (the
+-- benchmark rig not loaded yet at spawn, or its load failed) keeps the normal set: never V6 armour on
+-- the old body. A body change needs a respawn, so after a live flip the set follows at the respawn.
+local function wornSet(kitName: string, visual: Model): string?
+	local benchSet = ArmorSetConfig.BenchmarkWorn[kitName]
+	if Bench.on() and benchSet then
+		local benchRig = ModelSwapConfig.BenchmarkRigs[kitName]
+		if not benchRig or visual:GetAttribute(ModelSwapConfig.BenchmarkRigAttribute) == benchRig.Name then
+			return benchSet
+		end
 	end
 	return ArmorSetConfig.Worn[kitName]
 end

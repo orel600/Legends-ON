@@ -18,8 +18,13 @@ local warned: { [string]: boolean } = {}
 -- the template's own SurfaceAppearance, set aside while ours is on (put back when it goes off)
 local setAside: { [MeshPart]: SurfaceAppearance } = setmetatable({}, { __mode = "k" }) :: any
 
--- on: the config flag, or the live benchmark A/B switch (BenchmarkLookConfig)
+-- on: the live benchmark A/B switch when it is set (false = the old look, even with Enabled), else the
+-- config flag or the benchmark look's default (BenchmarkLookConfig.Live)
 local function wanted(): boolean
+	local forced = workspace:GetAttribute(Bench.Attribute)
+	if type(forced) == "boolean" then
+		return forced
+	end
 	return Cfg.Enabled or Bench.on()
 end
 

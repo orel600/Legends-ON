@@ -182,8 +182,11 @@ local TownDressingConfig = {
 	-- Client glow while your Zone is the town (or the meadow around it); off everywhere else, so the
 	-- arena and the wild zones keep their own look.
 	Glow = {
-		Zones = { "Town", "Meadow" },
-		-- Studio 30.11: white plaster blew out at night -> higher threshold, and NightShare of it after dark.
+		Zones = { "Town", "Meadow" }, -- where TownAmbience switches the day / night particles
+		-- SUPERSEDED (LO-STAGE0 item 3, 12-25): Bloom, SunRays and FadeSeconds are no longer read. The town
+		-- glow is owned by PostGlow alone (PolishConfig.PostGlow.Zones.Town / Meadow carry these numbers).
+		-- Kept as the record of the Studio 30.11 tuning (white plaster blew out at night -> higher
+		-- threshold, and NightShare of it after dark).
 		Bloom = { Intensity = 0.35, Size = 28, Threshold = 1.8, NightShare = 0.4 },
 		SunRays = { Intensity = 0.05, Spread = 0.7 },
 		FadeSeconds = 2,
