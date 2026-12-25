@@ -1,0 +1,67 @@
+# Quality bar: B08 reference and the Dark Fire rules
+
+**Status:** LO-STAGE0 item 5 (Orel's order 2026-12-25), DANA, branch only. English (internal).
+**What this is:** the bar Orel judges by, placed in the repo so the team builds against it. It is a reference, not a recipe. Nothing here moves a gameplay number.
+**Verified on:** main `7c729e86` (every repo rule below cites commit, path and line). Evidence labels: Inspected / Executed / Verified / HELD.
+
+## 1. B08 (the reference take)
+| Item | Value | Label |
+|---|---|---|
+| File | `/mnt/project-files/Reapers-Moon-Approved.mp4` (sha256 starts `30d43a60ec74e5c6`) | Inspected |
+| Format | 1920x1080, 60 fps, 5.80 s | Executed (ffprobe) |
+| Peak coverage | **19.18 %** of the frame (Orel's number) | Reused: `/mnt/project-files/MANIFEST_take2.md` "B08 comparison" table |
+| Largest element | **17.74 %** of the frame (Orel's number) | Reused: same table |
+| Metric | pixels with \|diff vs the first frame\| > 0.12 (any channel), 1 px morphological opening, measured on a 934x556 game view | Reused: `MANIFEST_take2.md` ("Same metric for both") |
+| Peak frame | t = **0.783 s** (frame 47 at 60 fps): `docs/art/bar/b08_peak_t0783.jpg` (960 px wide) | Executed (DANA) |
+| DANA reproduction | 18.63 % / 17.43 % at 934 px wide and 60 fps (Orel: 19.18 / 17.74). The gap of about 0.5 points comes from the crop: his view was 934x556, mine is the full frame scaled. **Orel's numbers stay the bar.** | Executed; QUINN to re-measure on the 934x556 crop |
+
+### 1.1 Shape over time (DANA, 30 fps sample, same metric)
+| Beat | Time | Coverage |
+|---|---|---|
+| Build-up | 0-0.70 s | 1.0-2.2 % (max 1.71 % before 0.70 s) |
+| Peak | 0.73-0.80 s | 10 % -> **17.9 %** in 2 frames (about 8x the build-up) |
+| Fall-off | 0.80-1.70 s | 15.7 % -> 1.6 % |
+| Aftermath | 1.70-4.03 s | at most 7.4 %, low smoke and embers |
+| Clean | from 4.03 s | under 0.5 % |
+
+What this says: B08 keeps the build-up small, then hits a sudden peak about 8x larger, then clears. The take checklist (`docs/art/take-checklist.md`) makes "peak smaller than build-up = FAIL" an automatic fail.
+
+### 1.2 Tone at the peak frame (effect pixels only, by the same mask)
+| Measure | B08 value |
+|---|---|
+| Effect luminance, median | 0.168 |
+| Effect luminance, p95 | 0.504 |
+| Effect saturation, median | 0.426 |
+| Dark share (effect px with luminance < 0.18) | 59.8 % |
+| Near-white (luminance > 0.9 and saturation < 0.25), % of frame | 0.14 % |
+| Whole-frame mean luminance | 0.108 (a dark stage) |
+| Bright effect px (luminance > 0.6), mean colour | RGB 247, 209, 138 = **pale gold #F7D18A** |
+
+Label: Executed (DANA, script `/mnt/project-files/stage0/dana/b08_tone.py`, output `b08_tone_934.json` in the same folder). These are author numbers. QUINN's own tone gates (ember saturation, red blob, near-white, dark share) are named in `/mnt/project-files/MANIFEST_take2.md` "QUINN tone checks", but their thresholds live in the skill's qa.py on Orel's PC: **HELD**, so no threshold is quoted here.
+
+## 2. Dark Fire (as written on main)
+Source: `docs/production/nova/policies/05_Creative_Pipeline.md` L38-39 @ `7c729e86` (Verified). Same text in `/mnt/project-files/SKILLS_HOW_TO_WORK.md` "Fire Mage / Dark Fire direction".
+1. Black ink and charcoal silhouettes.
+2. Deep crimson and ember-orange heat.
+3. Torn, tapered flame tongues with dark negative space between them.
+4. Bright cores against dark outer layers.
+5. Cooling to soot and smoke; molten cracks, scorch, volcanic debris.
+6. A **brief** white-hot contact flash is allowed. **Persistent white, cream or washed flame bodies are not.**
+7. It must read under normal game lighting. **The world is never darkened.**
+8. Adapt the bundled Eclipse look; do not copy it.
+
+**Scope as written:** the heading is "Fire Mage direction" (L38). On main it is the Fire Mage's law, not a game-wide law. Whether it becomes the game-wide law is item 7 (Orel's pick).
+
+## 3. The open conflict (for Orel's palette pick, item 7)
+| | B08 | Dark Fire |
+|---|---|---|
+| Hot colour | pale gold, white-cored (bright px mean #F7D18A, 1.2 above) | crimson and ember orange; white only as a brief contact flash |
+| Stage | dark (frame mean luminance 0.108) | "the world is never darkened" (rule 7) |
+
+Both conflicts are real: B08 breaks Dark Fire rules 6 and 7 as written. **Pending Orel's palette pick** (ARI's two frames, item 7). Until he picks:
+- Coverage, largest element, and the shape over time (1, 1.1) already bind every take, because they don't depend on colour.
+- Tone (1.2) and the Dark Fire colour rules (2) bind only the Fire Mage.
+- Every other class keeps its current config colours. See `docs/art/art-direction.md` section 0.
+
+## 4. How a take is compared to B08
+Same metric, same view size (934x556 game view), and the frame-0 or FX-off reference stated. The numbers go into the take's manifest next to B08's. The comparison measures size, not craft: whether a take is "better" is Orel's call (as `MANIFEST_take2.md` says). Never claim a take beats B08 from numbers alone.

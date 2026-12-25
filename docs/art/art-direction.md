@@ -1,8 +1,28 @@
 # Legends ON art direction: characters and VFX
 
-Status: draft 1 (character thread, 2026-12-04). This is the shared standard for character work and the VFX library (thread "Build a professional VFX library pipeline"). It is written FROM the existing game: the Tripo hero bodies, the picked VFX (docs/concept/picks-final.md) and the colour configs in `src/shared/Config/*FXConfig.luau`. It changes no pick. Where it disagrees with a config, the config wins until BOB changes it.
+Status: **LOCKED v2 (LO-STAGE0 item 6, Orel's order 2026-12-25, DANA; branch, pending Orel's verdict).** This document is the art direction. A config that disagrees with it is a bug to fix, except where section 0 names the config as the winner. Rules that depend on the palette law are marked **pending Orel's palette pick** (item 7) and stay as they are until he picks. Earlier status (kept for history): draft 1 (character thread, 2026-12-04), "where it disagrees with a config, the config wins until BOB changes it". Bar: `docs/art/quality-bar-b08.md`. Replaces `docs/concept/art-style.md` (SUPERSEDED).
 
 Audit behind it: `docs/art/character-audit.md`. Benchmark that tests it: `docs/art/benchmark-a-warrior.md`.
+
+## 0. Reconciliation with the configs (one winner per conflict)
+
+Checked against main `7c729e86`. "Doc" = the line in this file is the law, and the config changes on a branch (BOB). "Config" = this file was changed to match the config. "Pending" = it waits for Orel.
+
+| # | Conflict | Doc said | Config says (main 7c729e86) | Winner | Why |
+|---|---|---|---|---|---|
+| R1 | Who wins | config wins until BOB changes it | - | **Doc** | Orel's Stage 0 item 6: one locked direction |
+| R2 | Arena bloom | Bloom threshold 0.95, from the Tank arena preset (section 9) | `PolishConfig.luau` L55: arena `Run = glow(0.35, 28, 1.5, 0, 0.5)`, i.e. threshold 1.5, because 0.9 made HP bars haze over the hero; `TankLookConfig.luau` L23 still says 0.95 | **Config (PostGlow Run)** | phone-checked; PostGlow is the one glow owner (item 3). Section 9 is updated. TankLook's own Bloom is a second owner, so BOB has to check it under item 3 |
+| R3 | Hero rim numbers | 2 rim SpotLights in the class colour, 1 at low quality | `HeroRimConfig.luau` L5, L31-32: Warrior cyan 0.35 / 0.2 (lowered from 3 / 1.6 so the steel reads as steel); L35-36: Warrior rim only under BenchmarkLook | **Config numbers, doc rule** | the rule is the same, and the low numbers were Orel-reviewed passes. Item 1 makes the rim live |
+| R4 | Red light on a hero | red and black stay solid, never lit (4.2) | `HeroRimConfig.luau` L25: Tank left rim `FF1A2E`, brightness 2 | **Config** (Orel's Tank pick, LOOK_SPEC "purple right, red left") | a pick is never changed by a doc. It is listed as an exception, and item 8 proposes moving the Tank's red off the telegraph hex |
+| R5 | Telegraph red reused | danger red is priority 1 (section 10) | `AssassinFXConfig.luau` L20 crimson Main `FF1A2E`; `TankFXConfig.luau` L22 blood Main `FF1A2E`; `HeroRimConfig.luau` L25 | **Pending Orel's palette pick** (item 8 proposal) | a class colour equal to the telegraph hex breaks priority 1, but these are picked colours |
+| R6 | Game VFX palette | black, red, white, cyan, blue, purple (4.2) | Dark Fire (policy 05 L38-39): crimson + ember orange; B08: pale gold #F7D18A | **Pending Orel's palette pick** | the exact conflict item 7 puts in front of Orel |
+| R7 | Mage colours | frost white #E7F4FF glow, no gold | `MageSpellFXConfig.luau` L15 violet, L39 ice blue; `MageFXConfig.luau` L116 light `BFEAFF`; policy 05 L38 Dark Fire for the Fire Mage | **Pending Orel's palette pick** | three different Mage looks on main |
+| R8 | Whole-hero triangles | 12,500 max (section 11) | Warrior AAA set 49,861 tris (`docs/art/warrior-aaa/correction-pass-evidence.md` L109). Warrior V6 count not found | **Doc** as the phone target; the over-budget sets get logged in `docs/art/budgets.md` | a budget that is never kept is not a budget. **HELD:** the measured V6 count (ARI) |
+| R9 | Hero outlines | not covered | `PolishConfig.luau` L70: Style "Off" (L63 Enabled true) | **Config** until Orel's item 2 verdict | the film decides |
+| R10 | Highlight cap | not covered | `PolishConfig.luau` L89: `HighlightCap = 31, -- Roblox limit` | **HELD** | QUINN found a note that the current docs say 255; BOB is checking the official number |
+| R11 | Warrior PBR body | every hero uses a SurfaceAppearance (5) | `HeroSurfaceConfig.luau` L27 `Enabled = false`; on only under BenchmarkLook (`BenchmarkLookConfig.luau` L2-7); NormalMap empty (L45) | **Doc** (item 1 graduates it on a branch) | Orel's Stage 0 item 1 |
+
+Exceptions to the rules below: R4 (the Tank red rim) only.
 
 ## 1. The direction in one line
 
@@ -47,7 +67,7 @@ Every hero is built in three value bands: **dark** (60-70 % of the body: shells,
 
 ### 4.2 Game palette
 
-The VFX palette is Orel's: black, red, white, cyan, blue, purple (vfx-guard-attack-choice), attacks = black core in a coloured rim. Characters use the same hues.
+The VFX palette is Orel's: black, red, white, cyan, blue, purple (vfx-guard-attack-choice), attacks = black core in a coloured rim. Characters use the same hues. **Pending Orel's palette pick (R6):** whether orange and gold (Dark Fire, B08) join this list. Proposal: `docs/concept/class-palette-proposal.md`.
 
 | Class | Shell (dark) | Class cloth (mid) | Glow rim (light) | Small accent | Source of truth |
 | --- | --- | --- | --- | --- | --- |
@@ -110,7 +130,7 @@ Roblox renders here with `Lighting.Technology = Future`. Plastic with a flat col
 
 - Technology Future, GlobalShadows on (default.project.json). Phones on low quality draw no shadows, so every hero has the blob shadow (`ModelSwapConfig.HeroShadow`).
 - **Hero rim light:** the local hero gets two small rim SpotLights behind the shoulders in the class rim colour (generalising `TankLookConfig.Rims`), dropped to one light at low quality. This keeps the dark-value heroes readable on bright town grass and in dark arenas.
-- **Arena grade:** ColorCorrection with a little contrast (+0.1) and saturation (+0.1); Bloom with a high threshold (0.95) so only Neon trims and VFX cores bloom. The Tank's arena preset is the template.
+- **Arena grade:** ColorCorrection with a little contrast (+0.1) and saturation (+0.1); Bloom from PostGlow `Run` (threshold 1.5, R2) so only Neon trims and VFX cores bloom and HP bars never haze. PostGlow is the one glow owner.
 - **Town / open world:** no heavy grade; the rim light does the work.
 - Camera: the default third-person camera at its default distance is the presentation camera. Nothing is tuned for screenshots only.
 - VFX never hide the hero for longer than 0.15 s; a full-screen flash is under 0.1 s and at most once per attack.
@@ -133,7 +153,7 @@ Characters must not beat 1, and the environment must never beat 2. If the enviro
 | Triangles: body | 8,000 (Tank 11,400 today, to come down) |
 | Triangles: armour set T3 | 3,000 cumulative, 700 per piece |
 | Triangles: weapon(s) | 1,500 total |
-| Triangles: whole hero | 12,500 max |
+| Triangles: whole hero | 12,500 max (R8: Warrior AAA is 49,861 today, logged in `docs/art/budgets.md`) |
 | MeshParts per hero | 25 max (body + set + weapons + glow) |
 | Textures | body 1024 set, armour 512-1024 set, weapon atlas 512 |
 | Lights | 2 rim SpotLights on the LOCAL hero only, 1 at low quality, 0 on other players |

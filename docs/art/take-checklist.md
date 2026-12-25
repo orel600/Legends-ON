@@ -1,0 +1,38 @@
+# Take checklist: the gate before any film reaches Orel
+
+**Status:** LO-STAGE0 item 9 (Orel's order 2026-12-25), DANA, branch only. English (internal).
+**Applies to:** every future film (VFX, animation, look, ultimate, class overhaul). Grader: QUINN (technical) and a separate art reviewer. Technical QA never replaces the art review (`docs/production/nova/policies/07_Quality_Gates.md` L17-18 @ `7c729e86`).
+**Bar:** `docs/art/quality-bar-b08.md`.
+
+## 1. Hard gates (any one = the film does not reach Orel)
+| # | Gate | Source |
+|---|---|---|
+| H1 | **No sound = never reaches Orel.** The game's own sounds, synced, in the file | Orel's order 2026-12-25 item 9 |
+| H2 | **Peak smaller than the build-up = automatic FAIL.** The peak's coverage (B08 metric) must be larger than the largest coverage in the build-up. Target: at least 3x, since B08 is about 8x | Orel's order item 9; B08 shape `quality-bar-b08.md` 1.1 |
+| H3 | Real game: real hero rig, armour, weapon, VFX, in-game Studio Play. No stick figures, no bare avatar, no greybox-only take | `CLAUDE.md` L50 (rule 14) @ `7c729e86` |
+| H4 | Phone size: a 934x556 game view or a real phone capture, at the gameplay camera (start zoom 20, `CameraConfig.luau` L13), with the HUD on | Orel's order (film deliverable); `MANIFEST_take2.md` view size |
+| H5 | True 60 fps capture, 0 duplicate frames, and the frame-step checked before it is sent | project memory (12-04 testing rule) |
+
+## 2. Graded rows (0 / 1 / 2)
+| Row | 0 = FAIL | 1 = WEAK | 2 = PASS |
+|---|---|---|---|
+| S1 Silhouette at phone size | the hero or the move's shape is lost at 934x556, or the hero is hidden over 0.15 s | readable, but it competes with the effect or the background | the hero's anchor (`art-direction.md` section 3) and the move's shape both read in one look |
+| S2 Peak vs B08 | peak coverage under half of B08 (< 9.6 %) **or** largest element < 8.9 % | at least half of B08 on both numbers | at or above B08's 19.18 % / 17.74 %, measured the same way (`quality-bar-b08.md` 4). Size only: it does not say "better" |
+| S3 Palette law | breaks the law (persistent white/cream body under Dark Fire, a glowing telegraph red on a hero, a hue outside the class family) | in the family, one slip under 0.2 s | the law and the class accent hold the whole take. **Until Orel picks (item 7): grade against the class's current config colours, plus Dark Fire for the Fire Mage only** |
+| S4 Sound on the contact frame | the sound's onset is more than 3 frames (50 ms) off the contact frame, or it is missing | 2-3 frames off | within 1 frame (17 ms), checked on the waveform against the contact frame |
+| S5 Enemy reaction | the target doesn't react, or the reaction isn't readable at phone size | a reaction that is small or late (over 0.1 s after contact) | a clear reaction (flinch, knockback, stagger, death) that starts within 0.1 s of contact |
+| S6 Aftermath | nothing after the peak (it just stops), or something still alive more than 1 s after the move's end | an aftermath that is present but flat, or one that ends late but within 1 s | cooling, settling, then clean, like B08 (aftermath 1.7-4.0 s, clean from about 4.0 s). Nothing alive after the move's end (emitters and particles) |
+
+## 3. Score and verdict
+- Any hard gate failed = **FAIL**, and the film does not go to Orel.
+- Any graded row at 0 = **FAIL**.
+- 12 points max. **9 or more with no 0 = can go to Orel.** Under 9 = fix first.
+- The score is written in the take's manifest, row by row, with the frame or the measurement behind each number. A row that wasn't checked is written **NOT TESTED**, never 2.
+- No take is called "better than B08" from the numbers. That is Orel's call.
+
+## 4. Who fills what
+| Row | Fills it | Evidence |
+|---|---|---|
+| H1-H5, S2, S4 | QUINN | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
+| S1, S3, S5, S6 | the art reviewer (separate from QUINN) | the peak frame, one frame per beat, at phone size |
+| Final verdict | MAX sums it up; Orel decides | the manifest |
