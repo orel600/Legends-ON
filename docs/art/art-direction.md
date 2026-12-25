@@ -17,7 +17,7 @@ Checked against main `7c729e86`. "Doc" = the line in this file is the law, and t
 | R5 | Telegraph red reused | danger red is priority 1 (section 10) | `AssassinFXConfig.luau` L20 crimson Main `FF1A2E`; `TankFXConfig.luau` L22 blood Main `FF1A2E`; `HeroRimConfig.luau` L25 | **Pending Orel's palette pick** (item 8 proposal) | a class colour equal to the telegraph hex breaks priority 1, but these are picked colours |
 | R6 | Game VFX palette | black, red, white, cyan, blue, purple (4.2) | Dark Fire (policy 05 L38-39): crimson + ember orange; B08: pale gold #F7D18A | **Pending Orel's palette pick** | the exact conflict item 7 puts in front of Orel |
 | R7 | Mage colours | frost white #E7F4FF glow, no gold | `MageSpellFXConfig.luau` L15 violet, L39 ice blue; `MageFXConfig.luau` L116 light `BFEAFF`; policy 05 L38 Dark Fire for the Fire Mage | **Pending Orel's palette pick** | three different Mage looks on main |
-| R8 | Whole-hero triangles | 12,500 max (section 11) | Warrior AAA set 49,861 tris (`docs/art/warrior-aaa/correction-pass-evidence.md` L109). Warrior V6 count not found | **Doc** as the phone target; the over-budget sets get logged in `docs/art/budgets.md` | a budget that is never kept is not a budget. **HELD:** the measured V6 count (ARI) |
+| R8 | Whole-hero triangles | 12,500 max (section 11) | 49,861 tris (`docs/art/warrior-aaa/correction-pass-evidence.md` L109) = the "07 - Game v4" collection in warrior_v6.blend (ARI 12-25), not the shipped V6. V6 body + Stormforged6: NOT MEASURED | **Doc** as the phone target; the over-budget sets get logged in `docs/art/budgets.md` | a budget that is never kept is not a budget. **Open:** the V6 count (NOT MEASURED) |
 | R9 | Hero outlines | not covered | `PolishConfig.luau` L70: Style "Off" (L63 Enabled true) | **Config** until Orel's item 2 verdict | the film decides |
 | R10 | Highlight cap | not covered | `PolishConfig.luau` L89: `HighlightCap = 31, -- Roblox limit` | **Config value 31 kept as OUR cap**, not a Roblox limit | official Roblox limit = 255 per client (BOB, create.roblox.com/docs/effects/highlighting); the comment at L89 is stale |
 | R11 | Warrior PBR body | every hero uses a SurfaceAppearance (5) | `HeroSurfaceConfig.luau` L27 `Enabled = false`; on only under BenchmarkLook (`BenchmarkLookConfig.luau` L2-7); NormalMap empty (L45) | **Doc** (item 1 graduates it on a branch) | Orel's Stage 0 item 1 |
@@ -155,7 +155,7 @@ Characters must not beat 1, and the environment must never beat 2. If the enviro
 | Triangles: body | 8,000 (Tank 11,400 today, to come down) |
 | Triangles: armour set T3 | 3,000 cumulative, 700 per piece |
 | Triangles: weapon(s) | 1,500 total |
-| Triangles: whole hero | 12,500 max (R8: Warrior AAA is 49,861 today, logged in `docs/art/budgets.md`) |
+| Triangles: whole hero | 12,500 max (R8: shipped V6 NOT MEASURED; see `docs/art/budgets.md`) |
 | MeshParts per hero | 25 max (body + set + weapons + glow) |
 | Textures | body 1024 set, armour 512-1024 set, weapon atlas 512 |
 | Lights | 2 rim SpotLights on the LOCAL hero only, 1 at low quality, 0 on other players |

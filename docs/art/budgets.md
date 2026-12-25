@@ -47,14 +47,14 @@ No triangle budget is set in code (BOB, Item 10). The DOC rows are written rules
 |---|---|---|---|---|
 | Hero body | 8,000 | DOC | `art-direction.md` section 11 | Tank 11,400 (same section) |
 | Armour set (T3, cumulative) | 3,000, at most 700 per piece | DOC | same | **Warrior AAA set 39,112** (`docs/art/warrior-aaa/correction-pass-evidence.md` L27) |
-| Weapons | 1,500 total | DOC | same | **AAA greatsword 3,911** (same file L29) |
-| Whole hero | 12,500 | DOC | same | **Warrior AAA 49,861** (same file L109). **HELD:** the Warrior V6 count (ARI to measure) |
+| Weapons | 1,500 total | DOC | same | AAA greatsword 3,911 (same file L29). **Stormrend source 5,478** (ARI 12-25, file named "SOURCE-EXPORT-UNVERIFIED": unverified export) |
+| Whole hero | 12,500 | DOC | same | 49,861 (same file L109) = the "07 - Game v4" collection in warrior_v6.blend, 18 meshes (ARI 12-25). It is **not** the shipped V6 hero. **V6 body + Stormforged6 armour: NOT MEASURED** (the V6 collections in that file are empty) |
 | MeshParts per hero | 25 | DOC | same | - |
 | Monster: swarm / broodling | about 2,000 | DOC (branch) | `arena-monsters-brief.md` | - |
 | Monster: regular | under 4,000 | DOC (branch) | same | - |
 | Monster: boss | under 8,000 | DOC (branch) | same | - |
 
-The Warrior AAA numbers are 4x the whole-hero budget. Either the budget moves (Orel's call, with a phone measurement) or the Warrior is cut. Stage 0 item 1 graduates V6, so V6's count decides which. **HELD until ARI measures V6.**
+The 49,861 Game v4 collection is 4x the whole-hero budget, but it is not what ships. The shipped V6 hero (body + Stormforged6 + Stormrend) is **NOT MEASURED** and stays an open item, not a pass. Stage 0 item 1 graduates V6, so V6's real count decides whether the budget moves (Orel's call, with a phone measurement) or the Warrior is cut.
 
 ## 4b. Sound
 | Item | Budget | Label | Source |
