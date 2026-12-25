@@ -39,13 +39,20 @@ local HeroSurfaceConfig = {
 			-- previous armour painted on it). Rollback: Rig "SwordFighterRigStormforged", Template "WarriorBenchA".
 			-- V6 (12-10): black cloth / leather gloves / dark hair, face kept (WAR6_Body_ColorMap), no helmet.
 			-- Rollback: Rig "SwordFighterRigBenchA", Template "WarriorUndersuit5".
+			-- LO-STAGE0 (12-25, film finding): the TEMPLATE is what renders (HeroSurface clones it; scripts
+			-- cannot write map Content). The ids below now match assets/models/Surfaces/WarriorUndersuit6.rbxmx:
+			-- the V6 body colour map (WAR6_Body_ColorMap, armor_stormforged6/ids_textures.json) and the v4 body
+			-- normal (WAR4_Body_normal). No V6 body roughness / metalness / emissive map exists yet; adding one
+			-- is an art + template change (new maps, group upload, re-saved template), not code.
+			-- The ids listed here before (Color 122435652542449, Rough 82505186929396, Metal 102729789231404,
+			-- Emissive 94167157403587) never rendered on V6; the last three are WarriorBenchA's (benchA paint).
 			Rig = "SwordFighterRigV6",
 			Template = "WarriorUndersuit6",
-			ColorMap = "122435652542449",
-			RoughnessMap = "82505186929396",
-			MetalnessMap = "102729789231404",
-			NormalMap = "", -- (none)
-			EmissiveMask = "94167157403587",
+			ColorMap = "80362342429535",
+			RoughnessMap = "", -- (none in the template)
+			MetalnessMap = "", -- (none in the template)
+			NormalMap = "70657666384020",
+			EmissiveMask = "", -- (none in the template)
 			EmissiveStrength = 3, -- 2-4
 			EmissiveTint = Color3.new(1, 1, 1),
 		},
