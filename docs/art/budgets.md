@@ -29,6 +29,8 @@
 | Light brightness in an effect | 0.4 or below, unless the art review signs off on more | PROPOSAL (Black Heart take 2 ran at 0.4: `MANIFEST_take2.md`) | - |
 
 ## 3. Textures
+No texture size is set in code (BOB, Item 10). The DOC rows are written rules in art-direction; the rest are proposals.
+
 | Asset | Budget | Label | Source |
 |---|---|---|---|
 | Hero body | one 1024 set (Color, Roughness, Metalness; Normal where it shows; EmissiveMask) | DOC | `docs/art/art-direction.md` section 5 |
@@ -39,6 +41,8 @@
 | VFX flipbook sheet | 1024 max per sheet; reuse the library sheet before adding one | PROPOSAL | - |
 
 ## 4. Mesh triangles
+No triangle budget is set in code (BOB, Item 10). The DOC rows are written rules, not enforced. `src/shared/Config/ArmorSetConfig.luau` L529 notes a benchmark set at 2,988 tris (verified on main 7c729e86), which is inside the 3,000 armour-set row.
+
 | Asset | Budget | Label | Source | Today |
 |---|---|---|---|---|
 | Hero body | 8,000 | DOC | `art-direction.md` section 11 | Tank 11,400 (same section) |
@@ -52,6 +56,11 @@
 
 The Warrior AAA numbers are 4x the whole-hero budget. Either the budget moves (Orel's call, with a phone measurement) or the Warrior is cut. Stage 0 item 1 graduates V6, so V6's count decides which. **HELD until ARI measures V6.**
 
+## 4b. Sound
+| Item | Budget | Label | Source |
+|---|---|---|---|
+| Combat sounds at once | 12 per client | CONFIG | `src/shared/Config/SoundConfig.luau` L78 (verified on main 7c729e86) |
+
 ## 5. Overdraw audit for additive particles (method)
 Additive particles (LightEmission > 0) stack light, so many large, overlapping ones cost a lot on phones even under 220.
 1. **At the peak frame** (the B08-metric peak of the take), list every live ParticleEmitter with LightEmission > 0. Studio Play, Studio command bar, with a read-only script that writes nothing.
@@ -61,6 +70,6 @@ Additive particles (LightEmission > 0) stack light, so many large, overlapping o
 5. Cross-check on a real phone: the frame time at the peak against the same take with FX off. A phone that wasn't tested is written NOT TESTED (`07_Quality_Gates.md` L2).
 6. Fixes, in order: shorter Lifetime on the biggest emitters, smaller Size, a lower Rate on tier 1, fewer overlapping layers. Last: switch a layer from additive to alpha (LightEmission 0).
 
-## 6. Not quoted here (HELD)
-- **Highlights at once.** `src/shared/Config/PolishConfig.luau` L89 says `HighlightCap = 31, -- Roblox limit`. QUINN found a note that the current Roblox docs give 255. **BOB is checking the official number.** Until then, no Highlight number is a hard Roblox limit in this doc. The config value stays as it is.
+## 6. Highlights and other notes
+- **Highlights at once: resolved (BOB, `/mnt/project-files/stage0/BOB_STAGE0_REPORT.md` "Item 10").** The official Roblox limit is **255** Highlights per client, and any past that are silently ignored. A disabled Highlight still takes a slot (https://create.roblox.com/docs/effects/highlighting). `src/shared/Config/PolishConfig.luau` L89 `HighlightCap = 31, -- Roblox limit` is **our own cap**, and the "Roblox limit" comment is stale. The value stays 31 (BOB didn't change it). Cost: the first Highlight on screen costs up to 1 ms of GPU time on mobile, more Highlights add little, and large screen coverage costs more. **HELD:** BOB's inference that creature rims already pay that first cost in fights is not measured on a phone (QUINN).
 - Real-phone frame time for any row: NOT TESTED.

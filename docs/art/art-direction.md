@@ -19,7 +19,7 @@ Checked against main `7c729e86`. "Doc" = the line in this file is the law, and t
 | R7 | Mage colours | frost white #E7F4FF glow, no gold | `MageSpellFXConfig.luau` L15 violet, L39 ice blue; `MageFXConfig.luau` L116 light `BFEAFF`; policy 05 L38 Dark Fire for the Fire Mage | **Pending Orel's palette pick** | three different Mage looks on main |
 | R8 | Whole-hero triangles | 12,500 max (section 11) | Warrior AAA set 49,861 tris (`docs/art/warrior-aaa/correction-pass-evidence.md` L109). Warrior V6 count not found | **Doc** as the phone target; the over-budget sets get logged in `docs/art/budgets.md` | a budget that is never kept is not a budget. **HELD:** the measured V6 count (ARI) |
 | R9 | Hero outlines | not covered | `PolishConfig.luau` L70: Style "Off" (L63 Enabled true) | **Config** until Orel's item 2 verdict | the film decides |
-| R10 | Highlight cap | not covered | `PolishConfig.luau` L89: `HighlightCap = 31, -- Roblox limit` | **HELD** | QUINN found a note that the current docs say 255; BOB is checking the official number |
+| R10 | Highlight cap | not covered | `PolishConfig.luau` L89: `HighlightCap = 31, -- Roblox limit` | **Config value 31 kept as OUR cap**, not a Roblox limit | official Roblox limit = 255 per client (BOB, create.roblox.com/docs/effects/highlighting); the comment at L89 is stale |
 | R11 | Warrior PBR body | every hero uses a SurfaceAppearance (5) | `HeroSurfaceConfig.luau` L27 `Enabled = false`; on only under BenchmarkLook (`BenchmarkLookConfig.luau` L2-7); NormalMap empty (L45) | **Doc** (item 1 graduates it on a branch) | Orel's Stage 0 item 1 |
 
 Exceptions to the rules below: R4 (the Tank red rim) only.
