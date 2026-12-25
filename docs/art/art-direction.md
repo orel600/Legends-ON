@@ -1,6 +1,6 @@
 # Legends ON art direction: characters and VFX
 
-Status: **LOCKED v2 (LO-STAGE0 item 6, Orel's order 2026-12-25, DANA; branch, pending Orel's verdict).** This document is the art direction. A config that disagrees with it is a bug to fix, except where section 0 names the config as the winner. Rules that depend on the palette law are marked **pending Orel's palette pick** (item 7) and stay as they are until he picks. Earlier status (kept for history): draft 1 (character thread, 2026-12-04), "where it disagrees with a config, the config wins until BOB changes it". Bar: `docs/art/quality-bar-b08.md`. Replaces `docs/concept/art-style.md` (SUPERSEDED).
+Status: **LOCKED v2 except R5-R7, which are pending Orel's palette pick** (LO-STAGE0 item 6, Orel's order 2026-12-25, DANA; branch, pending Orel's verdict). This document is the art direction. A config that disagrees with it is a bug to fix, except where section 0 names the config as the winner. Rules that depend on the palette law are marked **pending Orel's palette pick** (item 7) and stay as they are until he picks. Earlier status (kept for history): draft 1 (character thread, 2026-12-04), "where it disagrees with a config, the config wins until BOB changes it". Bar: `docs/art/quality-bar-b08.md`. Replaces `docs/concept/art-style.md` (SUPERSEDED).
 
 Audit behind it: `docs/art/character-audit.md`. Benchmark that tests it: `docs/art/benchmark-a-warrior.md`.
 
@@ -23,6 +23,8 @@ Checked against main `7c729e86`. "Doc" = the line in this file is the law, and t
 | R11 | Warrior PBR body | every hero uses a SurfaceAppearance (5) | `HeroSurfaceConfig.luau` L27 `Enabled = false`; on only under BenchmarkLook (`BenchmarkLookConfig.luau` L2-7); NormalMap empty (L45) | **Doc** (item 1 graduates it on a branch) | Orel's Stage 0 item 1 |
 
 Exceptions to the rules below: R4 (the Tank red rim) only.
+
+**Known gap, one glow owner:** `src/shared/Config/TankLookConfig.luau` L23 still has its own arena `Bloom = { Intensity = 0.6, Size = 24, Threshold = 0.95 }`, alongside PostGlow. Until BOB moves it under PostGlow (Stage 0 item 3), the one-glow-owner rule is not met in the arena.
 
 ## 1. The direction in one line
 
