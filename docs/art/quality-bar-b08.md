@@ -14,6 +14,16 @@
 | Metric | pixels with \|diff vs the first frame\| > 0.12 (any channel), 1 px morphological opening, measured on a 934x556 game view | Reused: `MANIFEST_take2.md` ("Same metric for both") |
 | Peak frame | t = **0.783 s** (frame 47 at 60 fps): `docs/art/bar/b08_peak_t0783.jpg` (960 px wide) | Executed (DANA) |
 | DANA reproduction | 18.63 % / 17.43 % at 934 px wide and 60 fps (Orel: 19.18 / 17.74). The gap of about 0.5 points comes from the crop: his view was 934x556, mine is the full frame scaled. **Orel's numbers stay the bar.** | Executed; QUINN to re-measure on the 934x556 crop |
+| QUINN re-measure (12-25) | **18.83 % / 17.81 %** with the standard method (1.0a) | Executed (QUINN) |
+
+### 1.0a Standard measurement method (every take, QUINN 12-25)
+1. Frame 47 (0-based) for B08. For a take, use its own peak frame and frame 0 (or the cast's frame 0).
+2. `ffmpeg ... -vf scale=934:556:flags=area`, on the whole frame (no crop).
+3. Mask = the maximum channel difference from frame 0 > 0.12.
+4. Binary opening with a 3x3 cross.
+5. Coverage = the mask's share of the frame. Largest element = the largest 4-connected component, as a share of the frame.
+
+**Bar of record:** Orel's 19.18 % / 17.74 %, tolerance about **±0.5 points**. QUINN's 18.83 / 17.81 and DANA's 18.63 / 17.43 are within it. Every take is measured with this method only.
 
 ### 1.1 Shape over time (DANA, 30 fps sample, same metric)
 | Beat | Time | Coverage |
