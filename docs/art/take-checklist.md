@@ -13,6 +13,7 @@
 | H4 | Phone size: a 934x556 game view or a real phone capture, at the gameplay camera (start zoom 20, `CameraConfig.luau` L13), with the HUD on | Orel's order (film deliverable); `MANIFEST_take2.md` view size |
 | H5 | True 60 fps capture, 0 duplicate frames, and the frame-step checked before it is sent | project memory (12-04 testing rule) |
 | H6 | **Scene restore (ultimate scenes only, PROPOSAL):** lighting, sky, camera, time scale and sound come back **exactly** to their pre-scene values on every exit: normal end, caster death, leave/teleport, interrupt and script error. Shown on film plus a before/after property dump | Orel 12-26 ultimate scenes; `docs/art/art-direction.md` 0c |
+| H7 | **Native Skill Preflight section inside the manifest (Orel, 2026-12-26 22:25Z, standing; applies to ALL creative deliveries, Stage 0 included).** The manifest itself contains the section in the format of 2b. A link to a separate preflight file does not replace it. Missing or incomplete = QUINN's verdict is **NOT YET** and the delivery does not go to Orel | Orel 12-26 22:25Z; `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md` |
 
 ## 2. Graded rows (0 / 1 / 2)
 | Row | 0 = FAIL | 1 = WEAK | 2 = PASS |
@@ -27,6 +28,24 @@
 | S8 Ground damage realism (Orel 12-26) | a flat decal, a sticker or flat lines (like the rejected mochi `crack_radial`), or crack glow made with extra lights | real cracks, but a missing layer (no depth, or no raised edges, or no scorch/soot, or no dust/debris) | cracks with depth, broken and raised edges, ember glow from inside the crack in the material, scorch and soot, dust and debris |
 
 S7 and S8 are **DANA proposals**, from `docs/art/art-direction.md` section 0b, for QUINN to calibrate. A move with no ground contact grades S8 as N/A. **S8 is judged at the real scene and gameplay camera distances plus the phone frame.** Close-up and low-angle stills are diagnostics only and never grade S8 (`docs/art/art-direction.md` 0b).
+
+### 2b. Required "Native Skill Preflight" manifest section (copied from `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md`)
+Every manifest that goes with a delivery carries this section. Without it, the delivery does not go to Orel. A link to a separate preflight file does not replace it.
+
+| Skill (name, version or SKILL.md hash) | Files and lines read | What it decided here | Status |
+|---|---|---|---|
+
+1. **Skills read.** Name every relevant one of the six. For one that does not apply, write N/A and the reason.
+2. **Sources checked:** the skill implementation, examples and assets, repo file:line, the Vault note, NOVA receipts (full ids).
+3. **Deviations:** what the skill or order says, what was done instead, and why.
+4. **Status per item**, honestly. One item may carry several:
+   - Inspected: the source was opened and read.
+   - Planned: decided, not built.
+   - Executed: built or run in this delivery (say where it shows).
+   - Reused: taken from an existing asset or code (say which).
+   - Verified: checked, by whom, with which evidence. The creator's own check is marked "self".
+
+Never mark an item from memory. If a skill was not opened for this delivery, say so.
 
 ### 2a. Dark Fire gates for S3 (QUINN, 2026-12-26)
 | Gate | Number | Status |
@@ -54,6 +73,6 @@ Why the saturation gate (QUINN): independent frames separate cleanly. Good: Ecli
 ## 4. Who fills what
 | Row | Fills it | Evidence |
 |---|---|---|
-| H1-H5, S2, S3, S4 | QUINN (S3 measured on the FX-off pass; the art reviewer co-signs S3) | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
+| H1-H7, S2, S3, S4 | QUINN (S3 measured on the FX-off pass; the art reviewer co-signs S3) | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
 | S1, S5, S6, S7, S8 | the art reviewer (separate from QUINN) | the peak frame, one frame per beat, at phone size |
 | Final verdict | MAX sums it up; Orel decides | the manifest |
