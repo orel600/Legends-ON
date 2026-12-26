@@ -14,6 +14,7 @@
 | H5 | True 60 fps capture, 0 duplicate frames, and the frame-step checked before it is sent | project memory (12-04 testing rule) |
 | H6 | **Scene restore (ultimate scenes only, PROPOSAL):** lighting, sky, camera, time scale and sound come back **exactly** to their pre-scene values on every exit: normal end, caster death, leave/teleport, interrupt and script error. Shown on film plus a before/after property dump | Orel 12-26 ultimate scenes; `docs/art/art-direction.md` 0c |
 | H7 | **Native Skill Preflight section inside the manifest (Orel, 2026-12-26 22:25Z, standing; applies to ALL creative deliveries, Stage 0 included).** The manifest itself contains the section in the format of 2b. A link to a separate preflight file does not replace it. Missing or incomplete = QUINN's verdict is **NOT YET** and the delivery does not go to Orel | Orel 12-26 22:25Z; `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md` |
+| H8 | **Live frames only (MAX 12-26, from a real failure).** A still that is judged or measured must be a frame taken from a **live run of the real sequence**, with its real cameras and cuts. A frozen moment viewed through a preset camera is a **layout aid only**: it is labelled so and never carries a GO or a measurement. Why: in the Dragon's Maw scene, the maw and splash sprites took their rotation from the camera at cast time. Frozen side stills looked right and were approved, but the live film showed them turned about 90 degrees after the cut | MAX relay 2026-12-26 23:00Z; `docs/art/art-direction.md` 0b item 3 |
 
 ## 2. Graded rows (0 / 1 / 2)
 | Row | 0 = FAIL | 1 = WEAK | 2 = PASS |
@@ -73,7 +74,7 @@ Why the saturation gate (QUINN): independent frames separate cleanly. Good: Ecli
 ## 4. Who fills what
 | Row | Fills it | Evidence |
 |---|---|---|
-| H1-H7, S2, S3, S4 | QUINN (S3 measured on the FX-off pass; the art reviewer co-signs S3) | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
+| H1-H8, S2, S3, S4 | QUINN (S3 measured on the FX-off pass; the art reviewer co-signs S3) | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
 | S1, S5, S6, S7, S8 | the art reviewer (separate from QUINN) | the peak frame, one frame per beat, at phone size |
 | Final verdict | MAX sums it up; Orel decides | the manifest |
 
@@ -89,6 +90,6 @@ Why the saturation gate (QUINN): independent frames separate cleanly. Good: Ecli
 | Project skills brainstorming / plan-design-review / humanizer (`/mnt/project-files/skills/`) | not opened for this delivery (only their headers, on 12-19, for another task) | nothing | not opened |
 
 1. **Skills read:** none of the six. They exist only on Orel's PC and cannot be opened from DANA's cloud session. Nothing here is taken from them, and nothing is marked from memory.
-2. **Sources checked:** Orel's order `/mnt/project-files/stage0/STAGE0_ORDER_2026-12-25.md` item 9; `/mnt/project-files/stage0/ASSIGNMENT.md`; `CLAUDE.md` L50 and `CameraConfig.luau` L13 @ `7c729e86`; `07_Quality_Gates.md` L17-18; `05_Creative_Pipeline.md` L16; `MANIFEST_take2.md`; `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md`; QUINN's gate numbers 12-26 (relayed by MAX). **Vault:** unavailable to DANA (no access from the cloud). **NOVA receipts:** none used.
+2. **Sources checked:** Orel's order `/mnt/project-files/stage0/STAGE0_ORDER_2026-12-25.md` item 9; `/mnt/project-files/stage0/ASSIGNMENT.md`; `CLAUDE.md` L50 and `CameraConfig.luau` L13 @ `7c729e86`; `07_Quality_Gates.md` L17-18; `05_Creative_Pipeline.md` L16; `MANIFEST_take2.md`; `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md`; QUINN's gate numbers 12-26 (relayed by MAX); the Dragon's Maw live-vs-frozen failure (MAX relay 12-26 23:00Z, footage not seen by DANA). **Vault:** unavailable to DANA (no access from the cloud). **NOVA receipts:** none used.
 3. **Deviations:** the order (policy 05 "Native Skill Preflight", `docs/production/nova/policies/05_Creative_Pipeline.md` @ `7c729e86`) says to inspect the original skill files before creative planning. Not done: they are PC-only. S2/S3 thresholds come from QUINN and DANA, not from the skill's qa.py (not read).
-4. **Status per item:** H1-H7 Inspected (sources above); hot-pixel gate Reused (QUINN, calibrated, provisional); other S-row numbers Planned (proposals).
+4. **Status per item:** H1-H8 Inspected (sources above); hot-pixel gate Reused (QUINN, calibrated, provisional); other S-row numbers Planned (proposals).
