@@ -28,6 +28,12 @@ Exceptions to the rules below: R4 (the Tank red rim) only.
 
 **Known gap, one glow owner:** `src/shared/Config/TankLookConfig.luau` L23 still has its own arena `Bloom = { Intensity = 0.6, Size = 24, Threshold = 0.95 }`, alongside PostGlow. Until BOB moves it under PostGlow (Stage 0 item 3), the one-glow-owner rule is not met in the arena.
 
+## 0b. Standing direction (Orel, 2026-12-26 20:40Z)
+1. **Thick silhouettes with volume.** Flame bodies are layered and dense. No thin lines, no flat cone blasts.
+2. **Realistic ground damage.** Real cracks with depth, broken and raised edges, and an ember glow from inside the crack, done in the material, not with extra lights. Scorch and soot around them, plus dust and debris. No flat lines, no stickers: the mochi `crack_radial` decal was rejected for this.
+
+Both are graded in `docs/art/take-checklist.md` rows S7 and S8.
+
 ## 1. The direction in one line
 
 **"Stylized heroic bodies, neon-toon power."** The heroes stay what they already are (hand-painted, stylized, slightly heroic proportions, from the Tripo bodies). Their power is drawn in the picked Neon Toon language: a black core wrapped in a glowing class rim, white-hot centres. The bridge between the two is the armour: dark shells with thin glowing seams in the class rim colour, so the character itself carries the same "black core, coloured rim" rule as its attacks.

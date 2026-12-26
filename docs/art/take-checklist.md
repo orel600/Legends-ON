@@ -22,6 +22,10 @@
 | S4 Sound on the contact frame | the sound's onset is more than 3 frames (50 ms) off the contact frame, or it is missing | 2-3 frames off | within 1 frame (17 ms), checked on the waveform against the contact frame |
 | S5 Enemy reaction | the target doesn't react, or the reaction isn't readable at phone size | a reaction that is small or late (over 0.1 s after contact) | a clear reaction (flinch, knockback, stagger, death) that starts within 0.1 s of contact |
 | S6 Aftermath | nothing after the peak (it just stops), or something still alive more than 1 s after the move's end | an aftermath that is present but flat, or one that ends late but within 1 s | cooling, settling, then clean, like B08 (aftermath 1.7-4.0 s, clean from about 4.0 s). Nothing alive after the move's end (emitters and particles) |
+| S7 Silhouette volume (Orel 12-26) | thin lines, a flat cone blast, or a single-layer flame body at the peak | some volume, but thin or flat parts read at phone size | thick, layered, dense flame bodies with volume from every camera used |
+| S8 Ground damage realism (Orel 12-26) | a flat decal, a sticker or flat lines (like the rejected mochi `crack_radial`), or crack glow made with extra lights | real cracks, but a missing layer (no depth, or no raised edges, or no scorch/soot, or no dust/debris) | cracks with depth, broken and raised edges, ember glow from inside the crack in the material, scorch and soot, dust and debris |
+
+S7 and S8 are **DANA proposals**, from `docs/art/art-direction.md` section 0b, for QUINN to calibrate. A move with no ground contact grades S8 as N/A.
 
 ### 2a. Dark Fire gates for S3 (QUINN, 2026-12-26)
 | Gate | Number | Status |
@@ -38,7 +42,7 @@ Why the saturation gate (QUINN): independent frames separate cleanly. Good: Ecli
 ## 3. Score and verdict
 - Any hard gate failed = **FAIL**, and the film does not go to Orel.
 - Any graded row at 0 = **FAIL**.
-- 12 points max. **9 or more with no 0 = can go to Orel.** Under 9 = fix first.
+- 16 points max (12 when S8 is N/A). **At least 75 % (12 of 16, or 9 of 12) with no 0 = can go to Orel.** Below that = fix first. This is the same 9-of-12 bar as before, scaled for S7 and S8.
 - The score is written in the take's manifest, row by row, with the frame or the measurement behind each number. A row that wasn't checked is written **NOT TESTED**, never 2.
 - No take is called "better than B08" from the numbers. That is Orel's call.
 
@@ -46,5 +50,5 @@ Why the saturation gate (QUINN): independent frames separate cleanly. Good: Ecli
 | Row | Fills it | Evidence |
 |---|---|---|
 | H1-H5, S2, S3, S4 | QUINN (S3 measured on the FX-off pass; the art reviewer co-signs S3) | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
-| S1, S5, S6 | the art reviewer (separate from QUINN) | the peak frame, one frame per beat, at phone size |
+| S1, S5, S6, S7, S8 | the art reviewer (separate from QUINN) | the peak frame, one frame per beat, at phone size |
 | Final verdict | MAX sums it up; Orel decides | the manifest |
