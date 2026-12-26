@@ -18,7 +18,7 @@
 |---|---|---|---|
 | S1 Silhouette at phone size | the hero or the move's shape is lost at 934x556, or the hero is hidden over 0.15 s | readable, but it competes with the effect or the background | the hero's anchor (`art-direction.md` section 3) and the move's shape both read in one look |
 | S2 Peak vs B08 | peak coverage under half of B08 (< 9.6 %) **or** largest element < 8.9 % | at least half of B08 on both numbers | at or above B08's 19.18 % / 17.74 %, measured the same way (`quality-bar-b08.md` 4). Size only: it does not say "better" |
-| S3 Palette law | breaks the law (persistent white/cream body under Dark Fire, a glowing telegraph red on a hero, a hue outside the class family) | in the family, one slip under 0.2 s | the law and the class accent hold the whole take. **Until Orel picks (item 7): grade against the class's current config colours, plus Dark Fire for the Fire Mage only** |
+| S3 Palette law (Dark Fire, Orel 12-26) | a persistent white/cream/washed flame body (near-white over 0.5 % of the frame for more than 0.2 s outside contact ±0.1 s), **or** the world darkened (non-effect pixels' mean luminance more than 10 % below the FX-off pass), **or** a glowing telegraph red `FF1A2E` on a hero effect | one slip under 0.2 s | black/charcoal core, deep red + ember orange, white only at contact, world untouched. **Thresholds are DANA PROPOSALS** until QUINN calibrates them. A recoloured approved class effect is not required (OPEN P1) |
 | S4 Sound on the contact frame | the sound's onset is more than 3 frames (50 ms) off the contact frame, or it is missing | 2-3 frames off | within 1 frame (17 ms), checked on the waveform against the contact frame |
 | S5 Enemy reaction | the target doesn't react, or the reaction isn't readable at phone size | a reaction that is small or late (over 0.1 s after contact) | a clear reaction (flinch, knockback, stagger, death) that starts within 0.1 s of contact |
 | S6 Aftermath | nothing after the peak (it just stops), or something still alive more than 1 s after the move's end | an aftermath that is present but flat, or one that ends late but within 1 s | cooling, settling, then clean, like B08 (aftermath 1.7-4.0 s, clean from about 4.0 s). Nothing alive after the move's end (emitters and particles) |
@@ -33,6 +33,6 @@
 ## 4. Who fills what
 | Row | Fills it | Evidence |
 |---|---|---|
-| H1-H5, S2, S4 | QUINN | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
-| S1, S3, S5, S6 | the art reviewer (separate from QUINN) | the peak frame, one frame per beat, at phone size |
+| H1-H5, S2, S3, S4 | QUINN (S3 measured on the FX-off pass; the art reviewer co-signs S3) | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
+| S1, S5, S6 | the art reviewer (separate from QUINN) | the peak frame, one frame per beat, at phone size |
 | Final verdict | MAX sums it up; Orel decides | the manifest |

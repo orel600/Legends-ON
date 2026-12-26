@@ -1,6 +1,7 @@
 # Quality bar: B08 reference and the Dark Fire rules
 
 **Status:** LO-STAGE0 item 5 (Orel's order 2026-12-25), DANA, branch only. English (internal).
+**Palette ruling (Orel 2026-12-26 18:46Z):** law = **Dark Fire**. B08 stays the bar for **silhouette, peak and structure only**. It is **no longer a colour bar**: its pale-gold, white-cored flames and its dark stage are not targets.
 **What this is:** the bar Orel judges by, placed in the repo so the team builds against it. It is a reference, not a recipe. Nothing here moves a gameplay number.
 **Verified on:** main `7c729e86` (every repo rule below cites commit, path and line). Evidence labels: Inspected / Executed / Verified / HELD.
 
@@ -36,7 +37,7 @@
 
 What this says: B08 keeps the build-up small, then hits a sudden peak about 8x larger, then clears. The take checklist (`docs/art/take-checklist.md`) makes "peak smaller than build-up = FAIL" an automatic fail.
 
-### 1.2 Tone at the peak frame (effect pixels only, by the same mask)
+### 1.2 Tone at the peak frame (RECORD ONLY, not a bar since 2026-12-26)
 | Measure | B08 value |
 |---|---|
 | Effect luminance, median | 0.168 |
@@ -60,18 +61,18 @@ Source: `docs/production/nova/policies/05_Creative_Pipeline.md` L38-39 @ `7c729e
 7. It must read under normal game lighting. **The world is never darkened.**
 8. Adapt the bundled Eclipse look; do not copy it.
 
-**Scope as written:** the heading is "Fire Mage direction" (L38). On main it is the Fire Mage's law, not a game-wide law. Whether it becomes the game-wide law is item 7 (Orel's pick).
+**Scope:** on main the heading is "Fire Mage direction" (L38). Orel's 2026-12-26 ruling makes Dark Fire the palette law for **new effects** game-wide. Approved class effects are not recoloured unless he asks (OPEN scope point P1, `docs/art/art-direction.md` section 0). Policy 05 L38 still says Fire Mage only, a doc gap for MAX.
 
-## 3. The open conflict (for Orel's palette pick, item 7)
+## 3. The conflict and how Orel ruled (2026-12-26)
 | | B08 | Dark Fire |
 |---|---|---|
 | Hot colour | pale gold, white-cored (bright px mean #F7D18A, 1.2 above) | crimson and ember orange; white only as a brief contact flash |
 | Stage | dark (frame mean luminance 0.108) | "the world is never darkened" (rule 7) |
 
-Both conflicts are real: B08 breaks Dark Fire rules 6 and 7 as written. **Pending Orel's palette pick** (ARI's two frames, item 7). Until he picks:
-- Coverage, largest element, and the shape over time (1, 1.1) already bind every take, because they don't depend on colour.
-- Tone (1.2) and the Dark Fire colour rules (2) bind only the Fire Mage.
-- Every other class keeps its current config colours. See `docs/art/art-direction.md` section 0.
+**Ruling: Dark Fire wins on colour.** What binds every take now:
+- From B08: coverage, largest element (1, 1.0a) and the shape over time (1.1): silhouette, peak and structure.
+- From Dark Fire: the colour rules (2), for every new effect.
+- Not binding: B08's tone (1.2), pale gold and dark stage.
 
 ## 4. How a take is compared to B08
 Same metric, same view size (934x556 game view), and the frame-0 or FX-off reference stated. The numbers go into the take's manifest next to B08's. The comparison measures size, not craft: whether a take is "better" is Orel's call (as `MANIFEST_take2.md` says). Never claim a take beats B08 from numbers alone.
