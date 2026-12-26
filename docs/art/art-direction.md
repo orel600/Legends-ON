@@ -71,7 +71,7 @@ Every hero is built in three value bands: **dark** (60-70 % of the body: shells,
 
 ### 4.2 Game palette
 
-The VFX palette is Orel's: black, red, white, cyan, blue, purple (vfx-guard-attack-choice), attacks = black core in a coloured rim. Characters use the same hues. **Palette law (Orel 2026-12-26): Dark Fire (R6).** New effects use a black/charcoal core, deep red and ember orange, a brief white-hot contact flash only, no persistent white/cream flame bodies, and never darken the world. Gold is not added. Approved class colours above stay (P1). Proposal: `docs/concept/class-palette-proposal.md`.
+The VFX palette is Orel's: black, red, white, cyan, blue, purple (vfx-guard-attack-choice), attacks = black core in a coloured rim. Characters use the same hues. **Palette law (Orel 2026-12-26): Dark Fire (R6).** New effects use a black/charcoal core, deep red and ember orange, a brief white-hot contact flash only, no persistent white/cream flame bodies, and never darken the world. Gold is not added. Approved class colours above stay (P1). **Reference colours, PENDING QUINN's next stills (not fixed):** deep red about RGB 140, 48, 36 and ember about RGB 245, 150, 90. Both pass the hot-pixel gate (`docs/art/take-checklist.md` 2a): deep red V 0.55 / S 0.74 and ember V 0.96 / S 0.63, both inside 0.45-0.75. The deep red sits near the top of the band. Proposal: `docs/concept/class-palette-proposal.md`.
 
 | Class | Shell (dark) | Class cloth (mid) | Glow rim (light) | Small accent | Source of truth |
 | --- | --- | --- | --- | --- | --- |

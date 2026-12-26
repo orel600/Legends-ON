@@ -18,10 +18,22 @@
 |---|---|---|---|
 | S1 Silhouette at phone size | the hero or the move's shape is lost at 934x556, or the hero is hidden over 0.15 s | readable, but it competes with the effect or the background | the hero's anchor (`art-direction.md` section 3) and the move's shape both read in one look |
 | S2 Peak vs B08 | peak coverage under half of B08 (< 9.6 %) **or** largest element < 8.9 % | at least half of B08 on both numbers | at or above B08's 19.18 % / 17.74 %, measured the same way (`quality-bar-b08.md` 4). Size only: it does not say "better" |
-| S3 Palette law (Dark Fire, Orel 12-26) | a persistent white/cream/washed flame body (near-white over 0.5 % of the frame for more than 0.2 s outside contact ±0.1 s), **or** the world darkened (non-effect pixels' mean luminance more than 10 % below the FX-off pass), **or** a glowing telegraph red `FF1A2E` on a hero effect | one slip under 0.2 s | black/charcoal core, deep red + ember orange, white only at contact, world untouched. **Thresholds are DANA PROPOSALS** until QUINN calibrates them. A recoloured approved class effect is not required (OPEN P1) |
+| S3 Palette law (Dark Fire, Orel 12-26) | fails any gate in section 2a | one non-calibrated gate slips for under 0.2 s | every gate in 2a holds: black/charcoal core, deep red + ember orange, white only at contact, world untouched. A recoloured approved class effect is not required (OPEN P1) |
 | S4 Sound on the contact frame | the sound's onset is more than 3 frames (50 ms) off the contact frame, or it is missing | 2-3 frames off | within 1 frame (17 ms), checked on the waveform against the contact frame |
 | S5 Enemy reaction | the target doesn't react, or the reaction isn't readable at phone size | a reaction that is small or late (over 0.1 s after contact) | a clear reaction (flinch, knockback, stagger, death) that starts within 0.1 s of contact |
 | S6 Aftermath | nothing after the peak (it just stops), or something still alive more than 1 s after the move's end | an aftermath that is present but flat, or one that ends late but within 1 s | cooling, settling, then clean, like B08 (aftermath 1.7-4.0 s, clean from about 4.0 s). Nothing alive after the move's end (emitters and particles) |
+
+### 2a. Dark Fire gates for S3 (QUINN, 2026-12-26)
+| Gate | Number | Status |
+|---|---|---|
+| Hot-pixel saturation | hot px = V > 0.45 and S > 0.25. Median S **0.45-0.75**, and at most **2 %** of hot px above S 0.95 | **CALIBRATED, PROVISIONAL** |
+| Red look-alike outside contact | at most 2 % | proposal |
+| Bright red | at most 10 % | proposal |
+| Ink share | at least 30 % | proposal |
+| Near-white | at most 0.5 % over the FX-off pass, for more than 0.2 s | proposal |
+| World wash | non-effect luminance within ±10 % of FX-off | proposal |
+
+Why the saturation gate (QUINN): independent frames separate cleanly. Good: Eclipse colour frames max 0.72, B08 0.59, Blaze 0.43-0.55. Bad: Black Heart take 1 at 0.90, the saturated red wash Orel rejected. Ink share and brightness do **not** separate good from bad. The earlier 0.55-0.88 proposal is **WITHDRAWN**.
 
 ## 3. Score and verdict
 - Any hard gate failed = **FAIL**, and the film does not go to Orel.
