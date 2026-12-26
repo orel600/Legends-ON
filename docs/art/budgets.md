@@ -15,15 +15,25 @@
 | Screen layers (grade, invert, shake) | within 70 studs of the camera | same | CONFIG | L46 |
 | Tier on a phone / low quality | Tier 1, counts x0.5 | - | CONFIG | L28-31 |
 | Emitters with live particles, per effect | **6** (working limit) | 12 | PROPOSAL. **Reported, not a config cap:** there is no emitter cap in code | - |
-| SurfaceGuis per effect | **6** | 10 | PROPOSAL (Dragon's Maw proof uses 5) | - |
-| BillboardGuis per effect | **4** | 8 | PROPOSAL (Dragon's Maw proof uses 2) | - |
-| ImageLabels per effect (all GUIs together) | **12** | 24 | PROPOSAL (Dragon's Maw proof uses 11) | - |
+| GUI sheets (SurfaceGui / BillboardGui images) | see section 1a, counted by cost, not by object type | - | PROPOSAL | - |
 | Additive overdraw at the peak | **2.0 screens** | 3.0 screens | PROPOSAL (method in section 5; QUINN calibrates it on B08 first) | - |
 
 - **Correction (MAX 12-26):** `MaxActive = { Phone = 4, PC = 10 }` (`VFXLibraryConfig.luau` L40 @ `7c729e86`) counts **effects alive at once**, not emitters. "4 active emitters" as a cap is wrong anywhere it appears. It appears in `/mnt/project-files/MANIFEST_take2.md` "Budget" ("Active emitters ... cap 4 FAIL"), not in these docs. The config caps are only: 220 particles in flight (L43), 24 parts per effect (L42), 2 lights (L41), 4 effects at once (L40).
 - **The binding number is LIVE particles in flight**, measured, bursts included, against 220 on a phone. Emitters that have live particles get reported against the 6-per-effect working limit above (proposal).
 - **Phone tier:** phones on Automatic run at quality 3 (`TankFXConfig.luau` L438, used by `VFXLibraryConfig.luau` L27), which is Tier 1 at Scale 0.5 (`VFXLibraryConfig.luau` L29). A look counts as phone-proven only after it is checked at Tier 1.
-- GUI limits (SurfaceGui, BillboardGui, ImageLabel) are proposals for QUINN before integration. Each GUI is a separate draw, and overlapping ImageLabels add to overdraw (section 5).
+
+### 1a. GUI sheets: counted by what costs on a phone (PROPOSAL, revised 12-26)
+The first version (6 SurfaceGuis / 4 BillboardGuis / 12 ImageLabels per effect) counted object types. It is **withdrawn**. The Dragon's Maw fix shows why: so the maw, lip and splash turn correctly every frame, they moved from particles to **14 BillboardGuis with 14 images, about 8 visible at once, each rotation written every frame**. That is "over the proposal" by the old count, and it is reported to Orel that way. Phone limits, per effect:
+
+| What costs | Phone limit (proposal) | How it is counted |
+|---|---|---|
+| **Objects whose properties are written every frame** (rotation, size, transparency, position) | **4** | one per GUI or Frame that a script updates each frame. Images inside one rotated parent count as 1 |
+| **Visible sheets at once** (images on screen in the same frame) | **12** | counted on the live-run peak frame (`take-checklist.md` H8) |
+| **Overdraw from large stacked sheets** | inside the effect's overdraw budget (section 1, 2.0 screens on a phone) | each visible sheet's on-screen area x its overlap, added to the particle overdraw (section 5) |
+
+**Grouping changes the count.** 12 splash sheets that share one anchor and one angle can be held as images inside a single BillboardGui, with one Frame rotated per frame. That is **1** per-frame write instead of 12, the same 12 visible sheets, and the same overdraw. Sheets that need their own angle or anchor can't be grouped, and each counts as its own per-frame write. Dragon's Maw today by this count: up to 14 per-frame writes (over 4), about 8 visible sheets (inside 12), overdraw not measured.
+
+**Unverified (not from Roblox docs or our repo):** that per-frame property writes cost more on a phone than a static GUI does; that a BillboardGui sheet costs about the same to draw as a particle of the same size; and how large semi-transparent images rank as a cost. Only the counts above are facts about the proof (MAX relay 12-26 23:38Z). QUINN measures the frame time on a phone before any limit becomes binding.
 - These limits cover the **library** only. "The class kits keep their own" (`VFXLibraryConfig.luau` L38): a class kit effect has to state its own row and count against the same 220 until the kits share one manager. **HELD:** no shared kit plus library counter on main.
 - **Number conflict:** the Dark Fire study report used "the 60-particle mobile budget" (`/mnt/project-files/dark-fire-study/REPORT.md` section 6). The config says 220. **Winner: 220 (config, and Orel's order says 220).** The 60 is retired.
 
@@ -81,4 +91,4 @@ Additive particles (LightEmission > 0) stack light, so many large, overlapping o
 - **Highlights at once: resolved (BOB, `/mnt/project-files/stage0/BOB_STAGE0_REPORT.md` "Item 10").** The official Roblox limit is **255** Highlights per client, and any past that are silently ignored. A disabled Highlight still takes a slot (https://create.roblox.com/docs/effects/highlighting). `src/shared/Config/PolishConfig.luau` L89 `HighlightCap = 31, -- Roblox limit` is **our own cap**, and the "Roblox limit" comment is stale. The value stays 31 (BOB didn't change it). Cost: the first Highlight on screen costs up to 1 ms of GPU time on mobile, more Highlights add little, and large screen coverage costs more. **HELD:** BOB's inference that creature rims already pay that first cost in fights is not measured on a phone (QUINN).
 - Real-phone frame time for any row: NOT TESTED.
 
-**Sources (preflight):** repo @ `7c729e86`: `VFXLibraryConfig.luau` L27-31, L38-47; `HeroRimConfig.luau` L2-5, L18; `PolishConfig.luau` L89; `SoundConfig.luau` L78; `ArmorSetConfig.luau` L529; `TankFXConfig.luau` L438; `07_Quality_Gates.md` L2, L11; `docs/art/art-direction.md` sections 5 and 11; `docs/art/warrior-aaa/correction-pass-evidence.md` L27-29, L109. Project files: `/mnt/project-files/stage0/BOB_STAGE0_REPORT.md` (Item 10), `MANIFEST_take2.md`, `dark-fire-study/REPORT.md` section 6. The six skills: not opened, PC-only. Vault: unavailable.
+**Sources (preflight):** repo @ `7c729e86`: `VFXLibraryConfig.luau` L27-31, L38-47; `HeroRimConfig.luau` L2-5, L18; `PolishConfig.luau` L89; `SoundConfig.luau` L78; `ArmorSetConfig.luau` L529; `TankFXConfig.luau` L438; `07_Quality_Gates.md` L2, L11; `docs/art/art-direction.md` sections 5 and 11; `docs/art/warrior-aaa/correction-pass-evidence.md` L27-29, L109. Project files: `/mnt/project-files/stage0/BOB_STAGE0_REPORT.md` (Item 10), the Dragon's Maw GUI counts (MAX relay 12-26 23:38Z, not seen by DANA), `MANIFEST_take2.md`, `dark-fire-study/REPORT.md` section 6. The six skills: not opened, PC-only. Vault: unavailable.
