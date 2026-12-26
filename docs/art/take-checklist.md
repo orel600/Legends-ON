@@ -12,6 +12,7 @@
 | H3 | Real game: real hero rig, armour, weapon, VFX, in-game Studio Play. No stick figures, no bare avatar, no greybox-only take | `CLAUDE.md` L50 (rule 14) @ `7c729e86` |
 | H4 | Phone size: a 934x556 game view or a real phone capture, at the gameplay camera (start zoom 20, `CameraConfig.luau` L13), with the HUD on | Orel's order (film deliverable); `MANIFEST_take2.md` view size |
 | H5 | True 60 fps capture, 0 duplicate frames, and the frame-step checked before it is sent | project memory (12-04 testing rule) |
+| H6 | **Scene restore (ultimate scenes only, PROPOSAL):** lighting, sky, camera, time scale and sound come back **exactly** to their pre-scene values on every exit: normal end, caster death, leave/teleport, interrupt and script error. Shown on film plus a before/after property dump | Orel 12-26 ultimate scenes; `docs/art/art-direction.md` 0c |
 
 ## 2. Graded rows (0 / 1 / 2)
 | Row | 0 = FAIL | 1 = WEAK | 2 = PASS |
@@ -38,6 +39,8 @@ S7 and S8 are **DANA proposals**, from `docs/art/art-direction.md` section 0b, f
 | World wash | non-effect luminance within ±10 % of FX-off | proposal |
 
 Why the saturation gate (QUINN): independent frames separate cleanly. Good: Eclipse colour frames max 0.72, B08 0.59, Blaze 0.43-0.55. Bad: Black Heart take 1 at 0.90, the saturated red wash Orel rejected. Ink share and brightness do **not** separate good from bad. The earlier 0.55-0.88 proposal is **WITHDRAWN**.
+
+**Scene vs twin (ultimate scenes, PROPOSAL for QUINN):** every ultimate take is filmed twice, once with the full scene and once as the "twin" with the scene off (same cast, jet only, normal camera and lighting). The twin must still pass S1-S8 alone: the scene presents the attack, it never stands in for a weak effect (policy 05 L16: no shake, darkness or framing to hide weak VFX). The shortened version that other players see is graded from a second client.
 
 ## 3. Score and verdict
 - Any hard gate failed = **FAIL**, and the film does not go to Orel.

@@ -34,6 +34,25 @@ Exceptions to the rules below: R4 (the Tank red rim) only.
 
 Both are graded in `docs/art/take-checklist.md` rows S7 and S8.
 
+## 0c. Ultimate scenes (Orel, 2026-12-26 20:44Z)
+An ULTIMATE gets a full attack scene: controlled darkening, a replaced sky, a choreographed camera, a short time slow-down (presentation only, on the caster's client) and synced sound. Dragon's Maw jet is the first proof. The caster gets the full scene. Everyone else gets a shortened version that never stops their game.
+
+**Overrides, for ULTIMATE SCENES ONLY:**
+- Dark Fire rule 7, "the world is never darkened" (`docs/production/nova/policies/05_Creative_Pipeline.md` L39 @ `7c729e86`): controlled darkening is allowed inside an ultimate scene.
+- "No in-game camera move": the presentation camera is the default third-person camera (section 9 here), and the Archer's approved in-game differences include "no camera moves" (project memory, Orel 12-04). A choreographed camera is allowed inside an ultimate scene.
+
+**Regular attacks keep both rules.** The Cutscene Designer row (policy 05 L16: hand-back, readability, reduced-motion path and skip, no cinematics on basic attacks) applies to every ultimate scene.
+
+**Open design questions (listed, NOT decided):**
+1. Can the caster be hit, or take damage, during the scene?
+2. Two players firing an ultimate at once: whose scene plays, and do they overlap, queue, or does one play shortened?
+3. Can the caster move or aim during the scene?
+4. The reduced-motion / short / off path for the caster (policy 05 L16).
+5. Photosensitivity limits on flashes and darkening ramps (flash rate, luminance step, ramp time). Note: section 9 says a full-screen flash lasts under 0.1 s, at most once per attack. Does that hold inside a scene?
+6. Both players are casters (party): what each player sees of the other's scene.
+7. Stage transitions: a scene running when a wave, room or stage changes, or when the boss dies.
+8. (Added by DANA) Section 9's "VFX never hide the hero for longer than 0.15 s": does it apply to the caster's full scene?
+
 ## 1. The direction in one line
 
 **"Stylized heroic bodies, neon-toon power."** The heroes stay what they already are (hand-painted, stylized, slightly heroic proportions, from the Tripo bodies). Their power is drawn in the picked Neon Toon language: a black core wrapped in a glowing class rim, white-hot centres. The bridge between the two is the armour: dark shells with thin glowing seams in the class rim colour, so the character itself carries the same "black core, coloured rim" rule as its attacks.
