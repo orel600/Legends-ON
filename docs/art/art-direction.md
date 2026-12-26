@@ -53,6 +53,25 @@ An ULTIMATE gets a full attack scene: controlled darkening, a replaced sky, a ch
 7. Stage transitions: a scene running when a wave, room or stage changes, or when the boss dies.
 8. (Added by DANA) Section 9's "VFX never hide the hero for longer than 0.15 s": does it apply to the caster's full scene?
 
+### 0c-Q1. Recommendation (design only, not a decision): caster safety during the scene
+Proof timing: the camera is away from normal play for **2.85 s** (0.40 announce + 1.20 at 0.4x slow motion on the caster's client only + 1.25 result with hand-back). The server keeps normal time, so the caster can be hit blind.
+
+Existing mechanics on main `7c729e86`:
+- `HealthService.luau` L22: an `invulnerable` flag ("debug god mode; later also i-frames"), checked at L189 and set at L302. It also makes the caster an invalid target (`AttackService.luau` L175-176) and touches Downed (`DownedService.luau` L161).
+- Dodge i-frames as a **damage modifier**: `AttackService.luau` L916-929. Creature hits become 0 for 0.25 s (`CombatConfig.luau` L267-269). Hits with no creature attacker (environment) still land.
+- Guard takes x0.5 (`CombatConfig.luau` L279).
+- Modifiers run in registration order (`HealthService.luau` L62, L195, L310).
+- Stagger respects `CanBeStaggered`. The stage 1 boss has it false (`WaveConfig.luau` L413).
+
+| Option | Gameplay change | Risk | Server must enforce |
+|---|---|---|---|
+| A. No protection | none | the caster loses HP while unable to see. Feels unfair, and players would cast only when no enemy is near, which kills the "throw it into the crowd" fantasy | nothing new |
+| B. Damage x0.5 during the 2.85 s | the caster still takes hits, at half | still blind damage. Stacked on guard it gives x0.25. Small abuse | a "scene" modifier in the dodge pattern; a server-side window keyed to the cast, never to the client's camera |
+| C. Creature-hit immunity for the 2.85 s (**preferred**) | creature hits = 0 while the camera is away. Environmental damage still lands | **boss:** an ultimate can be timed over a slam (about once per stage, since the meter gates it). **Co-op:** only the caster is safe, and allies are not. **Stage 1:** the meter fills around once per stage, so the effect is small | the dodge-pattern modifier with a server window (cast start + 2.85 s), registered next to "dodge". **Not** the `invulnerable` flag: that also stops targeting and touches Downed. Ends early on death, leave or interrupt (H6) |
+| D. Stagger enemies near the caster on cast | nearby regulars stagger, so fewer hits come in | bosses and `CanBeStaggered = false` creatures still hit. A ranged attacker still hits. Partial protection only | a radius and stagger on cast, respecting the flags. No new remote |
+
+**Preferred: C**, plus D if Orel wants the cast to *feel* protective too. Why: the scene takes the caster's eyes away for 2.85 s, so the game takes the danger away for exactly that window, and no longer. It reuses the existing dodge modifier pattern, so it isn't a new defensive system. Open for Orel: whether a boss slam that is already telegraphed when the cast starts still lands (a strict variant of C).
+
 ## 1. The direction in one line
 
 **"Stylized heroic bodies, neon-toon power."** The heroes stay what they already are (hand-painted, stylized, slightly heroic proportions, from the Tripo bodies). Their power is drawn in the picked Neon Toon language: a black core wrapped in a glowing class rim, white-hot centres. The bridge between the two is the armour: dark shells with thin glowing seams in the class rim colour, so the character itself carries the same "black core, coloured rim" rule as its attacks.
