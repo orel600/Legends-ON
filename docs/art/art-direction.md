@@ -214,3 +214,19 @@ Characters must not beat 1, and the environment must never beat 2. If the enviro
 2. Phone check at quality 1-3 (no shadows, no lights) and at Automatic.
 3. The budget table above is filled in for the piece.
 4. The asset register row (docs/art/asset-register.md) is filled in.
+
+## Native Skill Preflight (Orel 2026-12-26 22:25Z rule; format `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md`)
+| Skill (name, version or SKILL.md hash) | Files and lines read | What it decided here | Status |
+|---|---|---|---|
+| VFX Designer 2.2 (`vfx-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\vfx-designer`, unreachable from the cloud) | should inform 0b/0c (flame volume, ground damage) and R6; pending a PC read | not opened |
+| Rig Animator 1.0 (`rig-animator`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\rig-animator`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Blender 3D Modeler 1.4 (`blender-3d-modeler`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\blender-3d-modeler`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| SFX Designer 1.5.0 (`sfx-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\sfx-designer`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Cutscene Designer 1.0 (`cutscene-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\cutscene-designer`, unreachable from the cloud) | policy 05 L16 row (hand-back, reduced motion, skip) cited for 0c, from the repo policy, not from the skill | not opened |
+| UI Designer 1.0 (`ui-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\ui-designer`, unreachable from the cloud) | N/A: no UI rule here | not opened |
+| Project skills brainstorming / plan-design-review / humanizer (`/mnt/project-files/skills/`) | not opened for this delivery (only their headers, on 12-19, for another task) | nothing | not opened |
+
+1. **Skills read:** none of the six. They exist only on Orel's PC and cannot be opened from DANA's cloud session. Nothing here is taken from them, and nothing is marked from memory.
+2. **Sources checked:** repo @ `7c729e86`: `docs/art/art-direction.md` (draft 1, whole file); configs cited in section 0 with path:line (PolishConfig L55/L63/L70/L89, TankLookConfig L23, HeroRimConfig L5/L25/L31-36, AssassinFXConfig L20, TankFXConfig L22/L438, MageSpellFXConfig L15/L39, MageFXConfig L116, HeroSurfaceConfig L27/L45, BenchmarkLookConfig L2-7, WarriorFXConfig L79-91); `05_Creative_Pipeline.md` L16, L38-39; `warrior-aaa/correction-pass-evidence.md` L27-29/L109; for 0c-Q1: HealthService L22/L62/L189/L195/L302/L310, AttackService L175-176/L916-929, CombatConfig L267-269/L279, DownedService L159-162, WaveConfig L413. Rulings relayed by MAX (Orel 12-26 18:46Z, 20:40Z, 20:44Z) and ARI's 12-25 triangle note (via the coordinator). **Vault:** unavailable to DANA (no access from the cloud). **NOVA receipts:** none used.
+3. **Deviations:** the order (policy 05 "Native Skill Preflight", `docs/production/nova/policies/05_Creative_Pipeline.md` @ `7c729e86`) says to inspect the original skill files before creative planning. Not done: they are PC-only. Rulings 0b/0c are written as MAX relayed them; the original wording from Orel was not seen by DANA.
+4. **Status per item:** section 0 rows Inspected + Verified (self: path:line re-read on main); 0b, 0c Inspected (relayed rulings); 0c-Q1 Planned (recommendation only); reference colours Planned (pending QUINN stills).

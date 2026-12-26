@@ -76,3 +76,19 @@ Why the saturation gate (QUINN): independent frames separate cleanly. Good: Ecli
 | H1-H7, S2, S3, S4 | QUINN (S3 measured on the FX-off pass; the art reviewer co-signs S3) | ffprobe, the coverage script on the same view, the waveform vs the contact frame |
 | S1, S5, S6, S7, S8 | the art reviewer (separate from QUINN) | the peak frame, one frame per beat, at phone size |
 | Final verdict | MAX sums it up; Orel decides | the manifest |
+
+## Native Skill Preflight (Orel 2026-12-26 22:25Z rule; format `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md`)
+| Skill (name, version or SKILL.md hash) | Files and lines read | What it decided here | Status |
+|---|---|---|---|
+| VFX Designer 2.2 (`vfx-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\vfx-designer`, unreachable from the cloud) | its native QA (qa.py motion/picture) is the source QUINN's gates come from; not read by DANA | not opened |
+| Rig Animator 1.0 (`rig-animator`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\rig-animator`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Blender 3D Modeler 1.4 (`blender-3d-modeler`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\blender-3d-modeler`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| SFX Designer 1.5.0 (`sfx-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\sfx-designer`, unreachable from the cloud) | S4 sound sync; the skill's own timing review not read | not opened |
+| Cutscene Designer 1.0 (`cutscene-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\cutscene-designer`, unreachable from the cloud) | H6 scene restore and scene-vs-twin; the skill not read, policy 05 L16 used | not opened |
+| UI Designer 1.0 (`ui-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\ui-designer`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Project skills brainstorming / plan-design-review / humanizer (`/mnt/project-files/skills/`) | not opened for this delivery (only their headers, on 12-19, for another task) | nothing | not opened |
+
+1. **Skills read:** none of the six. They exist only on Orel's PC and cannot be opened from DANA's cloud session. Nothing here is taken from them, and nothing is marked from memory.
+2. **Sources checked:** Orel's order `/mnt/project-files/stage0/STAGE0_ORDER_2026-12-25.md` item 9; `/mnt/project-files/stage0/ASSIGNMENT.md`; `CLAUDE.md` L50 and `CameraConfig.luau` L13 @ `7c729e86`; `07_Quality_Gates.md` L17-18; `05_Creative_Pipeline.md` L16; `MANIFEST_take2.md`; `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md`; QUINN's gate numbers 12-26 (relayed by MAX). **Vault:** unavailable to DANA (no access from the cloud). **NOVA receipts:** none used.
+3. **Deviations:** the order (policy 05 "Native Skill Preflight", `docs/production/nova/policies/05_Creative_Pipeline.md` @ `7c729e86`) says to inspect the original skill files before creative planning. Not done: they are PC-only. S2/S3 thresholds come from QUINN and DANA, not from the skill's qa.py (not read).
+4. **Status per item:** H1-H7 Inspected (sources above); hot-pixel gate Reused (QUINN, calibrated, provisional); other S-row numbers Planned (proposals).

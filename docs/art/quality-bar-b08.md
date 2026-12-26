@@ -76,3 +76,19 @@ Source: `docs/production/nova/policies/05_Creative_Pipeline.md` L38-39 @ `7c729e
 
 ## 4. How a take is compared to B08
 Same metric, same view size (934x556 game view), and the frame-0 or FX-off reference stated. The numbers go into the take's manifest next to B08's. The comparison measures size, not craft: whether a take is "better" is Orel's call (as `MANIFEST_take2.md` says). Never claim a take beats B08 from numbers alone.
+
+## Native Skill Preflight (Orel 2026-12-26 22:25Z rule; format `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md`)
+| Skill (name, version or SKILL.md hash) | Files and lines read | What it decided here | Status |
+|---|---|---|---|
+| VFX Designer 2.2 (`vfx-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\vfx-designer`, unreachable from the cloud) | its qa.py tone thresholds would bind 1.2; not read, so no threshold is quoted (HELD) | not opened |
+| Rig Animator 1.0 (`rig-animator`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\rig-animator`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Blender 3D Modeler 1.4 (`blender-3d-modeler`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\blender-3d-modeler`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| SFX Designer 1.5.0 (`sfx-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\sfx-designer`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Cutscene Designer 1.0 (`cutscene-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\cutscene-designer`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| UI Designer 1.0 (`ui-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\ui-designer`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Project skills brainstorming / plan-design-review / humanizer (`/mnt/project-files/skills/`) | not opened for this delivery (only their headers, on 12-19, for another task) | nothing | not opened |
+
+1. **Skills read:** none of the six. They exist only on Orel's PC and cannot be opened from DANA's cloud session. Nothing here is taken from them, and nothing is marked from memory.
+2. **Sources checked:** `/mnt/project-files/Reapers-Moon-Approved.mp4` (ffprobe + frames); `/mnt/project-files/MANIFEST_take2.md` (B08 table, metric, QUINN tone checks); QUINN's 12-25 method (relayed); `05_Creative_Pipeline.md` L38-39 @ `7c729e86`; `/mnt/project-files/SKILLS_HOW_TO_WORK.md` (Dark Fire section). **Vault:** unavailable to DANA (no access from the cloud). **NOVA receipts:** none used.
+3. **Deviations:** the order (policy 05 "Native Skill Preflight", `docs/production/nova/policies/05_Creative_Pipeline.md` @ `7c729e86`) says to inspect the original skill files before creative planning. Not done: they are PC-only. Tone was measured with DANA's own script (`/mnt/project-files/stage0/dana/b08_tone.py`), not with the skill's qa.py.
+4. **Status per item:** B08 numbers Reused (Orel, MANIFEST_take2); peak frame and tone Executed (DANA script) + Verified (QUINN re-measure 18.83/17.81 for coverage); Dark Fire rules Inspected (policy 05).

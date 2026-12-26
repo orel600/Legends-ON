@@ -52,3 +52,19 @@
 - Assassin: crimson becomes a solid, unlit body colour with white glowing edges.
 - Tank: the left red rim (`HeroRimConfig.luau` L25) moves off `FF1A2E`. Both need Orel's yes, because they are picks.
 - Proposal only. No config change until Orel decides.
+
+## Native Skill Preflight (Orel 2026-12-26 22:25Z rule; format `/mnt/project-files/mochi-proof/MANIFEST_SKILL_SECTION.md`)
+| Skill (name, version or SKILL.md hash) | Files and lines read | What it decided here | Status |
+|---|---|---|---|
+| VFX Designer 2.2 (`vfx-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\vfx-designer`, unreachable from the cloud) | its art-direction references would inform class accents; pending a PC read | not opened |
+| Rig Animator 1.0 (`rig-animator`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\rig-animator`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Blender 3D Modeler 1.4 (`blender-3d-modeler`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\blender-3d-modeler`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| SFX Designer 1.5.0 (`sfx-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\sfx-designer`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| Cutscene Designer 1.0 (`cutscene-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\cutscene-designer`, unreachable from the cloud) | N/A: does not apply to this doc | not opened |
+| UI Designer 1.0 (`ui-designer`), version/hash unknown here | **not opened, PC-only** (`%USERPROFILE%\.claude\skills\ui-designer`, unreachable from the cloud) | N/A: no UI here | not opened |
+| Project skills brainstorming / plan-design-review / humanizer (`/mnt/project-files/skills/`) | not opened for this delivery (only their headers, on 12-19, for another task) | nothing | not opened |
+
+1. **Skills read:** none of the six. They exist only on Orel's PC and cannot be opened from DANA's cloud session. Nothing here is taken from them, and nothing is marked from memory.
+2. **Sources checked:** repo @ `7c729e86`: WarriorFXConfig L79-80, TankFXConfig L20/L22, ArcherFXConfig L28, AssassinFXConfig L20, MageSpellFXConfig L15/L39, MageFXConfig L116, HeroRimConfig L25, `docs/art/art-direction.md` sections 4.2 and 10; `05_Creative_Pipeline.md` L38; Orel's palette ruling 12-26 (relayed). **Vault:** unavailable to DANA (no access from the cloud). **NOVA receipts:** none used.
+3. **Deviations:** the order (policy 05 "Native Skill Preflight", `docs/production/nova/policies/05_Creative_Pipeline.md` @ `7c729e86`) says to inspect the original skill files before creative planning. Not done: they are PC-only. None beyond the skills not opened.
+4. **Status per item:** current colours Inspected + Verified (self); the whole proposal Planned (needs Orel's yes).
