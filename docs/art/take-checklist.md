@@ -26,7 +26,7 @@
 | S7 Silhouette volume (Orel 12-26) | thin lines, a flat cone blast, or a single-layer flame body at the peak | some volume, but thin or flat parts read at phone size | thick, layered, dense flame bodies with volume from every camera used |
 | S8 Ground damage realism (Orel 12-26) | a flat decal, a sticker or flat lines (like the rejected mochi `crack_radial`), or crack glow made with extra lights | real cracks, but a missing layer (no depth, or no raised edges, or no scorch/soot, or no dust/debris) | cracks with depth, broken and raised edges, ember glow from inside the crack in the material, scorch and soot, dust and debris |
 
-S7 and S8 are **DANA proposals**, from `docs/art/art-direction.md` section 0b, for QUINN to calibrate. A move with no ground contact grades S8 as N/A.
+S7 and S8 are **DANA proposals**, from `docs/art/art-direction.md` section 0b, for QUINN to calibrate. A move with no ground contact grades S8 as N/A. **S8 is judged at the real scene and gameplay camera distances plus the phone frame.** Close-up and low-angle stills are diagnostics only and never grade S8 (`docs/art/art-direction.md` 0b).
 
 ### 2a. Dark Fire gates for S3 (QUINN, 2026-12-26)
 | Gate | Number | Status |
@@ -39,6 +39,8 @@ S7 and S8 are **DANA proposals**, from `docs/art/art-direction.md` section 0b, f
 | World wash | non-effect luminance within ±10 % of FX-off | proposal |
 
 Why the saturation gate (QUINN): independent frames separate cleanly. Good: Eclipse colour frames max 0.72, B08 0.59, Blaze 0.43-0.55. Bad: Black Heart take 1 at 0.90, the saturated red wash Orel rejected. Ink share and brightness do **not** separate good from bad. The earlier 0.55-0.88 proposal is **WITHDRAWN**.
+
+**Minimum sample (QUINN round 3 + MAX, 12-26):** the hot-pixel saturation gate applies only when hot pixels are **at least 0.5 % of the frame**. Below that the row reads **"too few to measure"**. It is judged by eye and **never counted as a pass**, the same logic as the 3 % coverage blind spot. Reason: the round 3 aftermath stills had 115-617 hot pixels, and a median over that few is noise.
 
 **Scene vs twin (ultimate scenes, PROPOSAL for QUINN):** every ultimate take is filmed twice, once with the full scene and once as the "twin" with the scene off (same cast, jet only, normal camera and lighting). The twin must still pass S1-S8 alone: the scene presents the attack, it never stands in for a weak effect (policy 05 L16: no shake, darkness or framing to hide weak VFX). The shortened version that other players see is graded from a second client.
 

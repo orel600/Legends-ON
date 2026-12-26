@@ -32,7 +32,7 @@ Exceptions to the rules below: R4 (the Tank red rim) only.
 1. **Thick silhouettes with volume.** Flame bodies are layered and dense. No thin lines, no flat cone blasts.
 2. **Realistic ground damage.** Real cracks with depth, broken and raised edges, and an ember glow from inside the crack, done in the material, not with extra lights. Scorch and soot around them, plus dust and debris. No flat lines, no stickers: the mochi `crack_radial` decal was rejected for this.
 
-Both are graded in `docs/art/take-checklist.md` rows S7 and S8.
+Both are graded in `docs/art/take-checklist.md` rows S7 and S8. Ground damage is judged at the real scene and gameplay camera distances plus the phone frame. Close and low-angle stills are diagnostics only.
 
 ## 0c. Ultimate scenes (Orel, 2026-12-26 20:44Z)
 An ULTIMATE gets a full attack scene: controlled darkening, a replaced sky, a choreographed camera, a short time slow-down (presentation only, on the caster's client) and synced sound. Dragon's Maw jet is the first proof. The caster gets the full scene. Everyone else gets a shortened version that never stops their game.
